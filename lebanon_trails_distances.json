@@ -1,0 +1,209 @@
+[
+    {
+        "id": 2835340,
+        "name": "Lebanon Mountain Trail",
+        "latitude": 33.7180643,
+        "longitude": 35.7219638,
+        "distance_km": 14.35,
+        "segments_count": 14,
+        "coordinates_count": 573
+    },
+    {
+        "id": 2837420,
+        "name": "Lebanon Mountain Trail",
+        "latitude": 33.6281072,
+        "longitude": 35.6485924,
+        "distance_km": 11.88,
+        "segments_count": 20,
+        "coordinates_count": 662
+    },
+    {
+        "id": 2837421,
+        "name": "Lebanon Mountain Trail",
+        "latitude": 33.6832809,
+        "longitude": 35.6880006,
+        "distance_km": 6.61,
+        "segments_count": 7,
+        "coordinates_count": 217
+    },
+    {
+        "id": 2838589,
+        "name": "Lebanon Mountain Trail",
+        "latitude": 33.5678603,
+        "longitude": 35.6059234,
+        "distance_km": 11.43,
+        "segments_count": 16,
+        "coordinates_count": 693
+    },
+    {
+        "id": 2839723,
+        "name": "درب الجبل اللبناني",
+        "latitude": 33.5442043,
+        "longitude": 35.7253795,
+        "distance_km": 15.45,
+        "segments_count": 29,
+        "coordinates_count": 585
+    },
+    {
+        "id": 2839724,
+        "name": "Lebanon Mountain Trail",
+        "latitude": 33.5553756,
+        "longitude": 35.6293893,
+        "distance_km": 8.33,
+        "segments_count": 9,
+        "coordinates_count": 471
+    },
+    {
+        "id": 2841933,
+        "name": "درب الجبل اللبناني",
+        "latitude": 33.5157321,
+        "longitude": 35.8119431,
+        "distance_km": 8.13,
+        "segments_count": 22,
+        "coordinates_count": 568
+    },
+    {
+        "id": 2848147,
+        "name": "Lebanon Mountain Trail",
+        "latitude": 33.7951116,
+        "longitude": 35.7468923,
+        "distance_km": 18.26,
+        "segments_count": 31,
+        "coordinates_count": 955
+    },
+    {
+        "id": 3523418,
+        "name": "Sentier de Montagne du Liban",
+        "latitude": 33.9240049,
+        "longitude": 35.7916777,
+        "distance_km": 27.82,
+        "segments_count": 43,
+        "coordinates_count": 1412
+    },
+    {
+        "id": 3523419,
+        "name": "Sentier de Montagne du Liban",
+        "latitude": 33.8675177,
+        "longitude": 35.739886,
+        "distance_km": 13.95,
+        "segments_count": 44,
+        "coordinates_count": 819
+    },
+    {
+        "id": 3578673,
+        "name": "Sentier de Montagne du Liban",
+        "latitude": 33.9980191,
+        "longitude": 35.7903594,
+        "distance_km": 9.82,
+        "segments_count": 35,
+        "coordinates_count": 582
+    },
+    {
+        "id": 3578813,
+        "name": "Baskinta Literary Trail",
+        "latitude": 33.9518455,
+        "longitude": 35.7894156,
+        "distance_km": 23.07,
+        "segments_count": 58,
+        "coordinates_count": 1510
+    },
+    {
+        "id": 3734413,
+        "name": "Sentier de Montagne du Liban",
+        "latitude": 34.0415467,
+        "longitude": 35.8415549,
+        "distance_km": 13.56,
+        "segments_count": 25,
+        "coordinates_count": 902
+    },
+    {
+        "id": 3887782,
+        "name": "Lebanon Mountain Trail",
+        "latitude": 34.0943607,
+        "longitude": 35.9182906,
+        "distance_km": 19.62,
+        "segments_count": 21,
+        "coordinates_count": 1092
+    },
+    {
+        "id": 4598965,
+        "name": "Sentier de Montagne du Liban",
+        "latitude": 34.1584318,
+        "longitude": 35.8863784,
+        "distance_km": 18.97,
+        "segments_count": 40,
+        "coordinates_count": 1168
+    },
+    {
+        "id": 4613723,
+        "name": "Lebanon Mountain Trail",
+        "latitude": 34.23738,
+        "longitude": 36.017315,
+        "distance_km": 20.26,
+        "segments_count": 57,
+        "coordinates_count": 1051
+    },
+    {
+        "id": 4638358,
+        "name": "Sentier de Montagne du Liban",
+        "latitude": 34.2743313,
+        "longitude": 35.9487578,
+        "distance_km": 8.74,
+        "segments_count": 25,
+        "coordinates_count": 318
+    },
+    {
+        "id": 4638359,
+        "name": "Lebanon Mountain Trail",
+        "latitude": 34.2526679,
+        "longitude": 35.9801542,
+        "distance_km": 7.07,
+        "segments_count": 12,
+        "coordinates_count": 229
+    },
+    {
+        "id": 4638411,
+        "name": "Lebanon Mountain Trail",
+        "latitude": 34.3325046,
+        "longitude": 35.9953838,
+        "distance_km": 23.06,
+        "segments_count": 37,
+        "coordinates_count": 964
+    },
+    {
+        "id": 4638417,
+        "name": "Lebanon Mountain Trail",
+        "latitude": 34.3859987,
+        "longitude": 36.0564857,
+        "distance_km": 14.25,
+        "segments_count": 23,
+        "coordinates_count": 1013
+    },
+    {
+        "id": 4678290,
+        "name": "Lebanon Mountain Trail",
+        "latitude": 34.4558524,
+        "longitude": 36.18199,
+        "distance_km": 18.83,
+        "segments_count": 31,
+        "coordinates_count": 1326
+    },
+    {
+        "id": 4678291,
+        "name": "درب الجبل لبناني قسم 3",
+        "latitude": 34.4128234,
+        "longitude": 36.1100471,
+        "distance_km": 8.22,
+        "segments_count": 10,
+        "coordinates_count": 234
+    },
+    {
+        "id": 4682294,
+        "name": "Lebanon Mountain Trail",
+        "latitude": 34.5324098,
+        "longitude": 36.2452676,
+        "distance_km": 16.3,
+        "segments_count": 33,
+        "coordinates_count": 909
+    }
+]

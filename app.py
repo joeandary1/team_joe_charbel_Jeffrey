@@ -66,25 +66,56 @@ def login_required(view):
 
 
 # ---------- content (from your API) --------------------------------
+# ==========================================================
+# LEBTRAILS - WEBSITE ROUTES
+# ==========================================================
+
+# HOMEPAGE
+
 @app.route("/")
 def home():
-    return render_template("home.html")
+
+    trails = api_client.get_catalog_trails()
+
+    featured_trails = trails[:4]
+
+    return render_template(
+        "home.html",
+        trails=featured_trails,
+        total_trails=len(trails)
+    )
 
 
-@app.route("/search")
-def search():
+# ALL HIKING TRAILS
+
+@app.route("/trails")
+def trails():
+
     query = request.args.get("q", "").strip()
-    items = api_client.search(query) if query else []
-    return render_template("results.html", items=items, query=query)
+
+    all_trails = api_client.search_catalog_trails(query)
+
+    return render_template(
+        "results.html",
+        trails=all_trails,
+        query=query
+    )
 
 
-@app.route("/item/<item_id>")
-def item(item_id):
-    data = api_client.get_item(item_id)
-    if not data:
+# INDIVIDUAL TRAIL DETAILS
+
+@app.route("/trails/<trail_id>")
+def trail_detail(trail_id):
+
+    trail = api_client.get_catalog_trail(trail_id)
+
+    if not trail:
         abort(404)
-    return render_template("detail.html", item=data)
 
+    return render_template(
+        "detail.html",
+        trail=trail
+    )
 
 # ===================================================================
 # AUTHENTICATION  --  sign-up, log-in, log-out, sessions
@@ -195,6 +226,7 @@ def favorites_remove():
         db.session.commit()
         flash("Removed from favorites.")
     return redirect(request.form.get("next") or url_for("favorites"))
+
 
 
 if __name__ == "__main__":

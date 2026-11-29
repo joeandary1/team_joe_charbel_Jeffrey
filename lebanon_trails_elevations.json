@@ -1,0 +1,199 @@
+[
+    {
+        "id": 2835340,
+        "name": "Lebanon Mountain Trail",
+        "distance_km": 14.35,
+        "elevation_gain_m": 856,
+        "lowest_elevation_m": 1339,
+        "highest_elevation_m": 1893,
+        "sampled_coordinates": 122,
+        "segments_processed": 14
+    },
+    {
+        "id": 2837420,
+        "name": "Lebanon Mountain Trail",
+        "distance_km": 11.88,
+        "elevation_gain_m": 645,
+        "lowest_elevation_m": 1020,
+        "highest_elevation_m": 1339,
+        "sampled_coordinates": 163,
+        "segments_processed": 20
+    },
+    {
+        "id": 2837421,
+        "name": "Lebanon Mountain Trail",
+        "distance_km": 6.61,
+        "elevation_gain_m": 438,
+        "lowest_elevation_m": 1151,
+        "highest_elevation_m": 1806,
+        "sampled_coordinates": 58,
+        "segments_processed": 7
+    },
+    {
+        "id": 2838589,
+        "name": "Lebanon Mountain Trail",
+        "distance_km": 11.43,
+        "elevation_gain_m": 639,
+        "lowest_elevation_m": 875,
+        "highest_elevation_m": 1374,
+        "sampled_coordinates": 144,
+        "segments_processed": 16
+    },
+    {
+        "id": 2839723,
+        "name": "درب الجبل اللبناني",
+        "distance_km": 15.45,
+        "elevation_gain_m": 796,
+        "lowest_elevation_m": 852,
+        "highest_elevation_m": 1267
+    },
+    {
+        "id": 2839724,
+        "name": "Lebanon Mountain Trail",
+        "distance_km": 8.33,
+        "elevation_gain_m": 364,
+        "lowest_elevation_m": 1032,
+        "highest_elevation_m": 1752
+    },
+    {
+        "id": 2841933,
+        "name": "درب الجبل اللبناني",
+        "distance_km": 8.13,
+        "elevation_gain_m": 411,
+        "lowest_elevation_m": 938,
+        "highest_elevation_m": 1198
+    },
+    {
+        "id": 2848147,
+        "name": "Lebanon Mountain Trail",
+        "distance_km": 18.26,
+        "elevation_gain_m": 867,
+        "lowest_elevation_m": 1179,
+        "highest_elevation_m": 1675
+    },
+    {
+        "id": 3523418,
+        "name": "Sentier de Montagne du Liban",
+        "distance_km": 27.82,
+        "elevation_gain_m": 1591,
+        "lowest_elevation_m": 1033,
+        "highest_elevation_m": 1701
+    },
+    {
+        "id": 3523419,
+        "name": "Sentier de Montagne du Liban",
+        "distance_km": 13.95,
+        "elevation_gain_m": 456,
+        "lowest_elevation_m": 732,
+        "highest_elevation_m": 1470,
+        "sampled_coordinates": 99
+    },
+    {
+        "id": 3578673,
+        "name": "Sentier de Montagne du Liban",
+        "distance_km": 9.82,
+        "elevation_gain_m": 228,
+        "lowest_elevation_m": 1173,
+        "highest_elevation_m": 1522,
+        "sampled_coordinates": 82
+    },
+    {
+        "id": 3734413,
+        "name": "Sentier de Montagne du Liban",
+        "distance_km": 13.56,
+        "elevation_gain_m": 612,
+        "lowest_elevation_m": 1193,
+        "highest_elevation_m": 1672,
+        "sampled_coordinates": 51
+    },
+    {
+        "id": 3887782,
+        "name": "Lebanon Mountain Trail",
+        "distance_km": 19.62,
+        "elevation_gain_m": 755,
+        "lowest_elevation_m": 1135,
+        "highest_elevation_m": 1860,
+        "sampled_coordinates": 43
+    },
+    {
+        "id": 4598965,
+        "name": "Sentier de Montagne du Liban",
+        "distance_km": 18.97,
+        "elevation_gain_m": 942,
+        "lowest_elevation_m": 1178,
+        "highest_elevation_m": 1998,
+        "sampled_coordinates": 80
+    },
+    {
+        "id": 4638358,
+        "name": "Sentier de Montagne du Liban",
+        "distance_km": 8.74,
+        "elevation_gain_m": 252,
+        "lowest_elevation_m": 717,
+        "highest_elevation_m": 1442,
+        "sampled_coordinates": 50
+    },
+    {
+        "id": 4638359,
+        "name": "Lebanon Mountain Trail",
+        "distance_km": 7.07,
+        "elevation_gain_m": 142,
+        "lowest_elevation_m": 932,
+        "highest_elevation_m": 1480,
+        "sampled_coordinates": 27
+    },
+    {
+        "id": 4638411,
+        "name": "Lebanon Mountain Trail",
+        "distance_km": 23.06,
+        "elevation_gain_m": 667,
+        "lowest_elevation_m": 1082,
+        "highest_elevation_m": 1809,
+        "sampled_coordinates": 74
+    },
+    {
+        "id": 4638417,
+        "name": "Lebanon Mountain Trail",
+        "distance_km": 14.25,
+        "elevation_gain_m": 475,
+        "lowest_elevation_m": 1134,
+        "highest_elevation_m": 1719,
+        "sampled_coordinates": 48
+    },
+    {
+        "id": 4678290,
+        "name": "Lebanon Mountain Trail",
+        "distance_km": 18.83,
+        "elevation_gain_m": 911,
+        "lowest_elevation_m": 787,
+        "highest_elevation_m": 1631,
+        "sampled_coordinates": 62
+    },
+    {
+        "id": 4678291,
+        "name": "درب الجبل لبناني قسم 3",
+        "distance_km": 8.22,
+        "elevation_gain_m": 629,
+        "lowest_elevation_m": 794,
+        "highest_elevation_m": 1352,
+        "sampled_coordinates": 21
+    },
+    {
+        "id": 4682294,
+        "name": "Lebanon Mountain Trail",
+        "distance_km": 16.3,
+        "elevation_gain_m": 488,
+        "lowest_elevation_m": 546,
+        "highest_elevation_m": 1424,
+        "sampled_coordinates": 66
+    },
+    {
+        "id": 3578813,
+        "name": "Baskinta Literary Trail",
+        "distance_km": 23.07,
+        "elevation_gain_m": 2131,
+        "lowest_elevation_m": 954,
+        "highest_elevation_m": 1594,
+        "sampled_coordinates": 630
+    }
+]
