@@ -1,65 +1,266 @@
 {% extends "base.html" %}
 {% from "_trail_photos.html" import scenes, photo, gallery_card %}
-{% from "_search.html" import search_box %}
+
+{% block title %}LebTrails | Explore Lebanon{% endblock %}
+
 {% block content %}
-<<<<<<< HEAD
-<h1>Find something</h1>
-<!-- TODO: change this to match your topic (e.g. "Search recipes", "Find a book") -->
-<form class="search" action="{{ url_for('trails') }}" method="get">
 
-    <input
-        type="text"
-        name="q"
-        placeholder="Search hiking trails..."
-    >
+{% set slides = ('lake', 'ridge', 'friends', 'sunset', 'sunrise', 'lebanon') %}
+{% set first = scenes[slides[0]] %}
 
-    <button type="submit">Search</button>
+<!-- ================================== -->
+<!-- HERO SECTION / SLIDESHOW           -->
+<!-- ================================== -->
 
-</form>
-<p class="hint">This starter shows sample items. Edit <code>api_client.py</code> to use your own API.</p>
-=======
-  {% set slides = ('lake', 'ridge', 'friends', 'sunset', 'sunrise', 'lebanon') %}
-  {% set first = scenes[slides[0]] %}
-  <section class="home-hero" data-carousel aria-roledescription="carousel" aria-labelledby="home-title">
+<section class="home-hero"
+         data-carousel
+         aria-roledescription="carousel"
+         aria-labelledby="home-title">
+
     <div class="hero-photos" id="home-photos">
-      {% for key in slides %}
-        <figure class="hero-slide" data-title="{{ scenes[key][0] }}" data-credit="{{ scenes[key][1] }}"
-                role="group" aria-roledescription="slide" aria-label="{{ loop.index }} of {{ loop.length }}"
+
+        {% for key in slides %}
+
+        <figure class="hero-slide"
+                data-title="{{ scenes[key][0] }}"
+                data-credit="{{ scenes[key][1] }}"
+                role="group"
+                aria-roledescription="slide"
+                aria-label="{{ loop.index }} of {{ loop.length }}"
                 {% if not loop.first %}hidden aria-hidden="true"{% endif %}>
-          {{ photo(key, '100vw', loop.first) }}
+
+            {{ photo(key, '100vw', loop.first) }}
+
         </figure>
-      {% endfor %}
+
+        {% endfor %}
+
     </div>
+
     <div class="hero-content wrap">
-      <div class="hero-copy">
-        <h1 id="home-title">Find your <em>next trail.</em></h1>
-        <p>Search hiking trails and save the ones you want to explore.</p>
-        {{ search_box() }}
-      </div>
-    </div>
-    <div class="hero-foot wrap">
-      <p class="hero-caption"><strong data-photo-title>{{ first[0] }}</strong> <span aria-hidden="true">/</span> <span data-photo-credit>{{ first[1] }}</span></p>
-      <div class="slide-controls" role="group" aria-label="Slideshow controls" hidden>
-        <button type="button" class="slide-toggle" data-rotate aria-controls="home-photos" aria-label="Pause slideshow" title="Pause slideshow"><span aria-hidden="true"></span></button>
-        <button type="button" class="slide-arrow previous" data-prev aria-controls="home-photos" aria-label="Previous photo" title="Previous photo"><span aria-hidden="true"></span></button>
-        <div class="slide-pickers" role="group" aria-label="Choose a photo">
-          {% for key in slides %}
-            <button type="button" data-pick="{{ loop.index0 }}" aria-controls="home-photos" aria-label="Show {{ scenes[key][0] }}, photo {{ loop.index }} of {{ loop.length }}" title="{{ scenes[key][0] }}"{% if loop.first %} aria-current="true"{% endif %}><span aria-hidden="true"></span></button>
-          {% endfor %}
+
+        <div class="hero-copy">
+
+            <h1 id="home-title">
+                Explore Lebanon,
+                <em>One Trail at a Time.</em>
+            </h1>
+
+            <p>
+                Discover breathtaking hiking trails,
+                explore Lebanon's mountains and
+                find your next adventure.
+            </p>
+
+            <!-- SEARCH FORM -->
+
+            <form class="search"
+                  action="{{ url_for('trails') }}"
+                  method="get">
+
+                <input
+                    type="text"
+                    name="q"
+                    placeholder="Search hiking trails..."
+                    aria-label="Search hiking trails"
+                >
+
+                <button type="submit">
+                    Search
+                </button>
+
+            </form>
+
         </div>
-        <button type="button" class="slide-arrow next" data-next aria-controls="home-photos" aria-label="Next photo" title="Next photo"><span aria-hidden="true"></span></button>
-      </div>
+
     </div>
-    <span class="sr-only" aria-live="polite" aria-atomic="true" data-slide-status></span>
-  </section>
-  <section class="gallery wrap" aria-labelledby="gallery-title">
-    <h2 id="gallery-title">Trail photography</h2>
+
+    <!-- SLIDESHOW CONTROLS -->
+
+    <div class="hero-foot wrap">
+
+        <p class="hero-caption">
+
+            <strong data-photo-title>
+                {{ first[0] }}
+            </strong>
+
+            <span aria-hidden="true">/</span>
+
+            <span data-photo-credit>
+                {{ first[1] }}
+            </span>
+
+        </p>
+
+        <div class="slide-controls"
+             role="group"
+             aria-label="Slideshow controls"
+             hidden>
+
+            <button type="button"
+                    class="slide-toggle"
+                    data-rotate
+                    aria-controls="home-photos"
+                    aria-label="Pause slideshow">
+
+                <span aria-hidden="true"></span>
+
+            </button>
+
+            <button type="button"
+                    class="slide-arrow previous"
+                    data-prev
+                    aria-label="Previous photo">
+
+                <span aria-hidden="true"></span>
+
+            </button>
+
+            <div class="slide-pickers">
+
+                {% for key in slides %}
+
+                <button type="button"
+                        data-pick="{{ loop.index0 }}"
+                        aria-label="Show {{ scenes[key][0] }}"
+                        {% if loop.first %}aria-current="true"{% endif %}>
+
+                    <span aria-hidden="true"></span>
+
+                </button>
+
+                {% endfor %}
+
+            </div>
+
+            <button type="button"
+                    class="slide-arrow next"
+                    data-next
+                    aria-label="Next photo">
+
+                <span aria-hidden="true"></span>
+
+            </button>
+
+        </div>
+
+    </div>
+
+    <span class="sr-only"
+          aria-live="polite"
+          aria-atomic="true"
+          data-slide-status>
+    </span>
+
+</section>
+
+
+<!-- ================================== -->
+<!-- FEATURED HIKING TRAILS             -->
+<!-- ================================== -->
+
+<section class="featured-trails wrap">
+
+    <div class="section-heading">
+
+        <div>
+
+            <h2>Discover Hiking Trails</h2>
+
+            <p>
+                Find your next adventure in Lebanon.
+            </p>
+
+        </div>
+
+        <a href="{{ url_for('trails') }}">
+            Explore All Trails →
+        </a>
+
+    </div>
+
+
+    <div class="cards">
+
+        {% for trail in trails %}
+
+        <a class="card trail-card"
+           href="{{ url_for('trail_detail', trail_id=trail.id) }}">
+
+            <div class="trail-card-content">
+
+                <h3>{{ trail.name }}</h3>
+
+                <p>
+                    {{ trail.distance_km }} km
+                </p>
+
+                <p>
+                    Elevation:
+                    {{ trail.elevation_gain_m }} m
+                </p>
+
+                <p>
+                    Duration:
+                    {{ trail.estimated_duration_display }}
+                </p>
+
+                <span class="difficulty {{ trail.difficulty|lower }}">
+                    {{ trail.difficulty }}
+                </span>
+
+            </div>
+
+        </a>
+
+        {% else %}
+
+        <p>
+            No hiking trails are currently available.
+        </p>
+
+        {% endfor %}
+
+    </div>
+
+</section>
+
+
+<!-- ================================== -->
+<!-- PHOTOGRAPHY GALLERY                -->
+<!-- ================================== -->
+
+<section class="gallery wrap"
+         aria-labelledby="gallery-title">
+
+    <h2 id="gallery-title">
+        Explore the Beauty of Lebanon
+    </h2>
+
     <div class="gallery-grid">
-      {% for key in ('lebanon', 'friends', 'sunrise') %}{{ gallery_card(key) }}{% endfor %}
+
+        {% for key in ('lebanon', 'friends', 'sunrise') %}
+
+            {{ gallery_card(key) }}
+
+        {% endfor %}
+
     </div>
-  </section>
+
+</section>
+
 {% endblock %}
+
+
+<!-- ================================== -->
+<!-- SLIDESHOW JAVASCRIPT               -->
+<!-- ================================== -->
+
 {% block page_scripts %}
-  <script src="{{ url_for('static', filename='slideshow.js') }}" defer></script>
->>>>>>> 34f51889d3f0acfc34d35e2d550c7b9da9306955
+
+<script src="{{ url_for('static', filename='slideshow.js') }}"
+        defer>
+</script>
+
 {% endblock %}
