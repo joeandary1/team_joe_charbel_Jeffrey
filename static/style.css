@@ -6,6 +6,10 @@ body { margin:0; font-family: system-ui, Segoe UI, Calibri, sans-serif; color:#1
 .nav .brand { color:#fff; font-weight:700; font-size:1.2rem; text-decoration:none; }
 .nav nav a { color:#dbe6ff; text-decoration:none; margin-left:1rem; }
 .nav nav a:hover { color:#fff; }
+.nav nav { display:flex; align-items:center; flex-wrap:wrap; }
+.nav .logout { display:inline; margin:0 0 0 1rem; }
+.nav .logout button { background:none; border:0; padding:0; color:#dbe6ff; font:inherit; cursor:pointer; }
+.nav .logout button:hover { color:#fff; }
 .nav .who { margin-left:1rem; color:#9db7e8; font-size:.9rem; }
 .container { max-width:980px; margin:0 auto; padding:1.5rem 1.2rem; }
 h1 { color:var(--navy); }
@@ -31,4 +35,16 @@ h1 { color:var(--navy); }
 .auth { display:flex; flex-direction:column; gap:.3rem; max-width:360px; }
 .auth label { display:flex; flex-direction:column; font-weight:600; margin-top:.6rem; }
 .auth input { padding:.55rem .7rem; border:1px solid var(--line); border-radius:8px; font-size:1rem; }
-.auth button { margin-top:1rem; }
+.auth button[type=submit] { margin-top:1rem; }
+/* password field with the eye button inside it */
+.pw { position:relative; display:flex; }
+.pw input { flex:1; padding-right:2.6rem; }
+.auth .pw .eye { position:absolute; right:.4rem; top:50%; transform:translateY(-50%);
+       margin:0; padding:.25rem; background:none; border:0; color:#64748b; cursor:pointer;
+       display:flex; border-radius:6px; }
+.auth .pw .eye:hover { color:var(--navy); background:#eef2f7; }
+.pw .eye .eye-closed { display:none; }
+.pw .eye.showing .eye-open { display:none; }
+.pw .eye.showing .eye-closed { display:block; }
+/* hide Edge's own built-in eye so there aren't two */
+.pw input::-ms-reveal, .pw input::-ms-clear { display:none; }

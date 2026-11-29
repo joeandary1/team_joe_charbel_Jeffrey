@@ -3,11 +3,17 @@
 {% block content %}
 <h1>Create an account</h1>
 <form method="post" action="{{ url_for('signup') }}" novalidate class="auth">
+  <label>Username <input type="text" name="username" maxlength="20" value="{{ data.get('username','') }}"></label>
+  {% if errors.get('username') %}<span class="error">{{ errors['username'] }}</span>{% endif %}
   <label>Email <input type="email" name="email" value="{{ data.get('email','') }}"></label>
   {% if errors.get('email') %}<span class="error">{{ errors['email'] }}</span>{% endif %}
-  <label>Password <input type="password" name="password"></label>
+  <label>Password
+    <span class="pw"><input type="password" name="password">{% include "_eye.html" %}</span>
+  </label>
   {% if errors.get('password') %}<span class="error">{{ errors['password'] }}</span>{% endif %}
-  <label>Confirm password <input type="password" name="confirm"></label>
+  <label>Confirm password
+    <span class="pw"><input type="password" name="confirm">{% include "_eye.html" %}</span>
+  </label>
   {% if errors.get('confirm') %}<span class="error">{{ errors['confirm'] }}</span>{% endif %}
   <button type="submit">Sign up</button>
 </form>

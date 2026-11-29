@@ -13,8 +13,10 @@
       <a href="{{ url_for('home') }}">Home</a>
       {% if current_user %}
         <a href="{{ url_for('favorites') }}">My Favorites</a>
-        <span class="who">{{ current_user.email }}</span>
-        <a href="{{ url_for('logout') }}">Log out</a>
+        <span class="who">{{ current_user.username }} · {{ current_user.points }} pts</span>
+        <form class="logout" method="post" action="{{ url_for('logout') }}">
+          <button type="submit">Log out</button>
+        </form>
       {% else %}
         <a href="{{ url_for('login') }}">Log in</a>
         <a href="{{ url_for('signup') }}">Sign up</a>
@@ -27,5 +29,19 @@
     {% endwith %}
     {% block content %}{% endblock %}
   </main>
+  <script>
+    // Show/hide password: every .eye button toggles the input next to it.
+    document.querySelectorAll(".pw .eye").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var input = btn.parentElement.querySelector("input");
+        var show = input.type === "password";
+        input.type = show ? "text" : "password";
+        btn.classList.toggle("showing", show);
+        btn.setAttribute("aria-label", show ? "Hide password" : "Show password");
+        btn.title = btn.getAttribute("aria-label");
+        input.focus();
+      });
+    });
+  </script>
 </body>
 </html>

@@ -47,9 +47,11 @@ def inject_globals():
     user = None
     favorite_ids = set()
     if "user_id" in session:
-        user = User.query.get(session["user_id"])
+        user = db.session.get(User, session["user_id"])
         if user:
             favorite_ids = {f.item_id for f in user.favorites}
+        else:
+            session.clear()  # user no longer exists (e.g. after reset_db.py)
     return {"current_user": user, "favorite_ids": favorite_ids}
 
 
@@ -85,41 +87,73 @@ def item(item_id):
 
 
 # ===================================================================
-# AUTHENTICATION  --  YOU BUILD THIS (sign-up, log-in, log-out, sessions)
+# AUTHENTICATION  --  sign-up, log-in, log-out, sessions
 # ===================================================================
-# This is YOUR work. The routes below are stubs. Implement them using what
-# you learned in the "Sessions & Login" slides. Tools already imported for
-# you at the top: generate_password_hash, check_password_hash, session,
-# and the validators validate_signup / validate_login.
-#
-# What each route should do:
-#   signup (POST): validate the form; reject an email that already exists;
-#                  hash the password; create the User; store session["user_id"];
-#                  redirect home.
-#   login  (POST): validate; find the user by email; check_password_hash;
-#                  on success store session["user_id"]; else show an error.
-#   logout        : session.clear(); redirect home.
-# A worked version of favorites below shows how session["user_id"] is used.
+# Only the user's id is kept in the session (a signed cookie). Passwords are
+# stored only as Werkzeug hashes.
+
+def start_session(user):
+    session.clear()              # drop anything left from before logging in
+    session["user_id"] = user.id
+
 
 @app.route("/signup", methods=["GET", "POST"])
 def signup():
+    if "user_id" in session:
+        return redirect(url_for("home"))
+
     if request.method == "POST":
-        # TODO: implement sign-up (see the Sessions & Login slides).
-        pass
+        errors, data = validate_signup(request.form)
+
+        # Uniqueness checks (only if the field itself is valid).
+        if "email" not in errors and \
+                User.query.filter_by(email=data["email"]).first():
+            errors["email"] = "An account with this email already exists."
+        if "username" not in errors and User.query.filter(
+                db.func.lower(User.username) == data["username"].lower()).first():
+            errors["username"] = "This username is taken."
+
+        if errors:
+            return render_template("signup.html", errors=errors, data=data), 400
+
+        user = User(username=data["username"], email=data["email"],
+                    password_hash=generate_password_hash(request.form["password"]))
+        db.session.add(user)
+        db.session.commit()
+        start_session(user)
+        flash(f"Welcome to LebTrails, {user.username}!")
+        return redirect(url_for("home"))
+
     return render_template("signup.html", errors={}, data={})
 
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
+    if "user_id" in session:
+        return redirect(url_for("home"))
+
     if request.method == "POST":
-        # TODO: implement log-in (see the Sessions & Login slides).
-        pass
+        errors, data = validate_login(request.form)
+        if not errors:
+            user = User.query.filter_by(email=data["email"]).first()
+            if user and check_password_hash(user.password_hash,
+                                            request.form["password"]):
+                start_session(user)
+                flash(f"Welcome back, {user.username}!")
+                return redirect(url_for("home"))
+            # Same message whether the email or the password was wrong,
+            # so nobody can test which emails have accounts.
+            errors["password"] = "Invalid email or password."
+        return render_template("login.html", errors=errors, data=data), 400
+
     return render_template("login.html", errors={}, data={})
 
 
-@app.route("/logout")
+@app.route("/logout", methods=["POST"])
+@login_required
 def logout():
-    # TODO: end the session (hint: session.clear()), then redirect home.
+    session.clear()
+    flash("You have been logged out.")
     return redirect(url_for("home"))
 
 

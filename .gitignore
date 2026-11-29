@@ -1,4 +1,7 @@
 venv/
 __pycache__/
-*.db
+*.pyc
+app.db
+instance/
 .env
+.vscode/

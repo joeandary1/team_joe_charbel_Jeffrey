@@ -5,7 +5,9 @@
 <form method="post" action="{{ url_for('login') }}" novalidate class="auth">
   <label>Email <input type="email" name="email" value="{{ data.get('email','') }}"></label>
   {% if errors.get('email') %}<span class="error">{{ errors['email'] }}</span>{% endif %}
-  <label>Password <input type="password" name="password"></label>
+  <label>Password
+    <span class="pw"><input type="password" name="password">{% include "_eye.html" %}</span>
+  </label>
   {% if errors.get('password') %}<span class="error">{{ errors['password'] }}</span>{% endif %}
   <button type="submit">Log in</button>
 </form>
