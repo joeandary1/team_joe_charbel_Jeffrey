@@ -1,15 +1,13 @@
-{% extends "base.html" %}
+{% extends "_auth_layout.html" %}
+{% from "_auth_fields.html" import field %}
 {% block title %}Log in{% endblock %}
-{% block content %}
-<h1>Log in</h1>
-<form method="post" action="{{ url_for('login') }}" novalidate class="auth">
-  <label>Email <input type="email" name="email" value="{{ data.get('email','') }}"></label>
-  {% if errors.get('email') %}<span class="error">{{ errors['email'] }}</span>{% endif %}
-  <label>Password
-    <span class="pw"><input type="password" name="password">{% include "_eye.html" %}</span>
-  </label>
-  {% if errors.get('password') %}<span class="error">{{ errors['password'] }}</span>{% endif %}
-  <button type="submit">Log in</button>
-</form>
-<p>No account? <a href="{{ url_for('signup') }}">Sign up</a>.</p>
+{% block auth_content %}
+  <h1 id="auth-title">Log in</h1>
+  <p class="auth-desc">Pick up where you left off with your saved trails.</p>
+  <form method="post" action="{{ url_for('login') }}" novalidate class="auth">
+    {{ field('email', 'Email', 'email', 'email', data, errors) }}
+    {{ field('password', 'Password', 'password', 'current-password', data, errors) }}
+    <button class="primary" type="submit">Log in <span aria-hidden="true">→</span></button>
+  </form>
+  <p class="auth-switch">New to LebTrails? <a href="{{ url_for('signup') }}">Create an account</a></p>
 {% endblock %}

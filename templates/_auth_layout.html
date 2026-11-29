@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% from "_trail_photos.html" import panel %}
+{% block content %}
+  {% set scene = 'friends' if request.endpoint == 'signup' else 'sunset' %}
+  <div class="auth-layout wrap">
+    {{ panel(scene, 'auth-photo', '(max-width: 740px) 100vw, 50vw') }}
+    <section class="auth-panel" aria-labelledby="auth-title">
+      <div class="auth-inner">
+        {% block auth_content %}{% endblock %}
+      </div>
+    </section>
+  </div>
+{% endblock %}

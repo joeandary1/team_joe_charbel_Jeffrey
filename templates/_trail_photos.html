@@ -1,0 +1,28 @@
+{% set scenes = {
+  'ridge': ('Ridge in the clouds', 'Quang Nguyen Vinh', 'A winding trail follows a green ridge into a bank of mist.', 'photo-of-mountain-peak-during-daytime-2884498'),
+  'friends': ('On the trail together', 'PNW Production', 'Four friends laugh together during a stop in a forest.', 'friends-having-a-conversation-7624936'),
+  'sunset': ('Last light on the ridge', 'Giuseppe Paoletti', 'Hikers silhouetted against an orange sunset above the clouds.', 'silhouetted-hikers-at-sunset-on-mountain-ridge-38891479'),
+  'sunrise': ('Grand Teton at sunrise', 'Alex Moliski', 'Early sun illuminates a rocky ridgeline above a lone backpacker.', 'dramatic-mountain-hiking-in-grand-teton-national-park-34207710'),
+  'lake': ('Mountain lake overlook', 'Yudi Ding', 'A hiker on a rocky ledge looks across a bright blue mountain lake.', 'serene-mountain-lake-view-with-solo-hiker-34605417'),
+  'lebanon': ('Baatara Gorge, Tannourine', 'tony samia', 'A natural limestone bridge crosses Baatara Gorge in Lebanon.', 'people-standing-near-baatara-gorge-waterfall-in-tannourine-lebanon-10857428')
+} %}
+{% macro photo(key, sizes, eager=false, decorative=false) -%}
+  {% set base = url_for('static', filename='trail-photos/' ~ key) %}
+  <img data-scene="{{ key }}" src="{{ base }}-960.webp"
+       srcset="{{ base }}-960.webp 960w, {{ base }}-2560.webp 2560w"
+       sizes="{{ sizes }}" alt="{{ '' if decorative else scenes[key][2] }}"
+       width="960" height="640"{% if eager %} fetchpriority="high"{% else %} loading="lazy"{% endif %} decoding="async">
+{%- endmacro %}
+{% macro panel(key, classname, sizes) -%}
+  <figure class="{{ classname }}">
+    {{ photo(key, sizes, true) }}
+    <figcaption>{{ scenes[key][0] }} <span aria-hidden="true">/</span> {{ scenes[key][1] }}</figcaption>
+  </figure>
+{%- endmacro %}
+{% macro gallery_card(key) -%}
+  <a class="gallery-card" href="https://www.pexels.com/photo/{{ scenes[key][3] }}/" target="_blank" rel="noopener noreferrer" aria-label="{{ scenes[key][0] }}, photo by {{ scenes[key][1] }} on Pexels (opens in a new tab)">
+    <span class="gallery-image">{{ photo(key, '(max-width: 495px) 92vw, (max-width: 900px) 44vw, (max-width: 1399px) 29vw, 410px', decorative=true) }}</span>
+    <span class="gallery-caption"><strong>{{ scenes[key][0] }}</strong><span class="out-arrow" aria-hidden="true"></span></span>
+    <span class="photo-credit">{{ scenes[key][1] }}</span>
+  </a>
+{%- endmacro %}
