@@ -1,21 +1,15 @@
-{% extends "base.html" %}
+{% extends "_auth_layout.html" %}
+{% from "_auth_fields.html" import field %}
 {% block title %}Sign up{% endblock %}
-{% block content %}
-<h1>Create an account</h1>
-<form method="post" action="{{ url_for('signup') }}" novalidate class="auth">
-  <label>Username <input type="text" name="username" maxlength="20" value="{{ data.get('username','') }}"></label>
-  {% if errors.get('username') %}<span class="error">{{ errors['username'] }}</span>{% endif %}
-  <label>Email <input type="email" name="email" value="{{ data.get('email','') }}"></label>
-  {% if errors.get('email') %}<span class="error">{{ errors['email'] }}</span>{% endif %}
-  <label>Password
-    <span class="pw"><input type="password" name="password">{% include "_eye.html" %}</span>
-  </label>
-  {% if errors.get('password') %}<span class="error">{{ errors['password'] }}</span>{% endif %}
-  <label>Confirm password
-    <span class="pw"><input type="password" name="confirm">{% include "_eye.html" %}</span>
-  </label>
-  {% if errors.get('confirm') %}<span class="error">{{ errors['confirm'] }}</span>{% endif %}
-  <button type="submit">Sign up</button>
-</form>
-<p>Already have an account? <a href="{{ url_for('login') }}">Log in</a>.</p>
+{% block auth_content %}
+  <h1 id="auth-title">Create an account</h1>
+  <p class="auth-desc">Save your favorite trails in one place.</p>
+  <form method="post" action="{{ url_for('signup') }}" novalidate class="auth">
+    {{ field('username', 'Username', 'text', 'username', data, errors) }}
+    {{ field('email', 'Email', 'email', 'email', data, errors) }}
+    {{ field('password', 'Password', 'password', 'new-password', data, errors, 'Use at least 8 characters.') }}
+    {{ field('confirm', 'Confirm password', 'password', 'new-password', data, errors) }}
+    <button class="primary" type="submit">Sign up <span aria-hidden="true">→</span></button>
+  </form>
+  <p class="auth-switch">Already have an account? <a href="{{ url_for('login') }}">Log in</a></p>
 {% endblock %}

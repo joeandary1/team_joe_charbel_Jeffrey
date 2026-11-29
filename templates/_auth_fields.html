@@ -1,0 +1,13 @@
+{% macro field(name, label, kind, complete, data, errors, hint='') -%}
+  <div class="auth-field">
+    <label for="{{ name }}">{{ label }}</label>
+    {% if kind == 'password' %}<div class="pw">{% endif %}
+    <input type="{{ kind }}" id="{{ name }}" name="{{ name }}" autocomplete="{{ complete }}" required
+           {% if kind != 'password' %}value="{{ data.get(name, '') }}"{% endif %}
+           {% if name == 'username' %}maxlength="20"{% endif %}
+           {% if errors.get(name) %}aria-invalid="true" aria-describedby="{{ name }}-error{% if hint %} {{ name }}-hint{% endif %}"{% elif hint %}aria-describedby="{{ name }}-hint"{% endif %}>
+    {% if kind == 'password' %}{% include "_eye.html" %}</div>{% endif %}
+    {% if hint %}<span class="field-hint" id="{{ name }}-hint">{{ hint }}</span>{% endif %}
+    {% if errors.get(name) %}<span class="error" id="{{ name }}-error">{{ errors[name] }}</span>{% endif %}
+  </div>
+{%- endmacro %}

@@ -1,17 +1,17 @@
 {% extends "base.html" %}
-{% block title %}Results{% endblock %}
+{% from "_search.html" import search_box %}
+{% from "_trail_card.html" import trail_card %}
+{% block title %}Trail search{% endblock %}
 {% block content %}
-<h1>Results{% if query %} for "{{ query }}"{% endif %}</h1>
-{% if items %}
-  <div class="cards">
-    {% for it in items %}
-      <a class="card" href="{{ url_for('item', item_id=it.id) }}">
-        <img src="{{ it.image }}" alt="{{ it.title }}">
-        <span>{{ it.title }}</span>
-      </a>
-    {% endfor %}
-  </div>
-{% else %}
-  <p class="error">Nothing found. Try another search.</p>
-{% endif %}
+  <section class="listing wrap">
+    <div class="listing-head">
+      <div><h1>Trail search</h1><p class="listing-note">{% if query %}Results for “{{ query }}”{% else %}Search for a trail by name.{% endif %}</p></div>
+      {{ search_box(query, 'results-query') }}
+    </div>
+    {% if items %}
+      <div class="cards">{% for it in items %}{{ trail_card(it.id, it.title, it.image) }}{% endfor %}</div>
+    {% elif query %}
+      <p class="empty">No trails found. Try another name.</p>
+    {% endif %}
+  </section>
 {% endblock %}
