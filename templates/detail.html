@@ -32,16 +32,18 @@
         </dl>
 
         {% if current_user %}
-          {% set saved = (trail.id|string) in favorite_ids %}
-          <form method="post" action="{{ url_for('favorites_remove' if saved else 'favorites_add') }}">
-            <input type="hidden" name="item_id" value="{{ trail.id }}">
-            <input type="hidden" name="next" value="{{ request.path }}">
-            {% if not saved %}
-              <input type="hidden" name="item_title" value="{{ trail.name }}">
-              {% if trail.image %}<input type="hidden" name="item_image" value="{{ trail.image }}">{% endif %}
-            {% endif %}
-            <button type="submit" class="{{ 'secondary' if saved else 'primary' }}">{{ 'Remove from favorites' if saved else 'Save to favorites' }}</button>
-          </form>
+          {% set saved_row = current_user.saved_trails|selectattr('trail_id', 'equalto', trail.id|string)|first %}
+          {% if saved_row %}
+            <form method="post" action="{{ url_for('saved_delete', saved_id=saved_row.id) }}">
+              <input type="hidden" name="next" value="trail">
+              <button type="submit" class="secondary">Remove from favorites</button>
+            </form>
+          {% else %}
+            <form method="post" action="{{ url_for('saved_add') }}">
+              <input type="hidden" name="trail_id" value="{{ trail.id }}">
+              <button type="submit" class="primary">Save to favorites</button>
+            </form>
+          {% endif %}
         {% else %}
           <p class="detail-login"><a href="{{ url_for('login') }}">Log in</a> to save this trail.</p>
         {% endif %}

@@ -1,30 +1,74 @@
 {% extends "base.html" %}
-{% block title %}Saved trails{% endblock %}
+{% from "_trail_card.html" import trail_card %}
+{% from "_trail_photos.html" import panel %}
+
+{% block title %}My favorites{% endblock %}
+{% block page_styles %}
+  {{ super() }}
+  <link rel="stylesheet" href="{{ url_for('static', filename='favorites.css') }}">
+{% endblock %}
+
 {% block content %}
-  {# Each `s` is a SavedTrail row: id, trail_id, trail_name, note, created_at #}
-  <section class="listing wrap">
-    <div class="listing-head"><div><h1>Saved trails</h1><p class="listing-note">Trails you’ve saved for later, with your own notes.</p></div>
-      <a class="plain-link" href="{{ url_for('trails') }}">Find a trail <span aria-hidden="true">→</span></a></div>
+  <section class="favorites-page wrap" aria-labelledby="favorites-title">
+    <header class="favorites-hero">
+      <div class="favorites-heading">
+        <h1 id="favorites-title">My favorites</h1>
+        {% if saved %}
+          <p>{{ saved|length }} saved {{ 'trail' if saved|length == 1 else 'trails' }} · Newest first</p>
+        {% else %}
+          <p>No saved trails yet. Open a trail and choose <strong>Save to favorites</strong> to start your list.</p>
+        {% endif %}
+        <a class="primary" href="{{ url_for('trails') }}">Explore trails <span aria-hidden="true">→</span></a>
+      </div>
+      {{ panel('lebanon', 'favorites-landscape', '(max-width: 700px) 94vw, (max-width: 1400px) 45vw, 600px') }}
+    </header>
+
     {% if saved %}
-      <div class="cards">
-        {% for s in saved %}
-          <article class="trail-card">
-            <a class="card-link" href="{{ url_for('trail_detail', trail_id=s.trail_id) }}">
-              <span class="card-caption"><strong>{{ s.trail_name }}</strong><span aria-hidden="true">→</span></span>
-            </a>
-            <form class="note-form" method="post" action="{{ url_for('saved_note', saved_id=s.id) }}">
-              <label class="sr-only" for="note-{{ s.id }}">Note for {{ s.trail_name }}</label>
-              <input id="note-{{ s.id }}" type="text" name="note" maxlength="300" value="{{ s.note }}" placeholder="Add a note, e.g. “go in spring”">
-              <button class="text-button" type="submit">Save note</button>
-            </form>
-            <form method="post" action="{{ url_for('saved_delete', saved_id=s.id) }}">
-              <button class="text-button" type="submit" aria-label="Remove {{ s.trail_name }} from saved trails">Remove</button>
-            </form>
-          </article>
+      <div class="favorites-toolbar" id="favorites-toolbar" hidden>
+        <div class="favorites-filter" role="search" aria-label="Filter saved trails">
+          <label for="favorites-query">Find in favorites</label>
+          <div class="favorites-filter-box">
+            <span class="search-symbol" aria-hidden="true"></span>
+            <input id="favorites-query" type="search" autocomplete="off" placeholder="Search names, notes, or route IDs" aria-controls="favorites-list">
+            <button id="favorites-clear" type="button" hidden>Clear</button>
+          </div>
+        </div>
+        <p id="favorites-status" role="status"></p>
+      </div>
+
+      <div id="favorites-list" class="favorites-grid">
+        {% for item in saved %}
+          {% set metadata %}
+            <span>Route {{ item.trail_id }}</span>
+            <span>Saved <time datetime="{{ item.created_at.date().isoformat() }}">{{ item.created_at.strftime('%d %b %Y') }}</time></span>
+          {% endset %}
+          {% call trail_card(item.trail_id, item.trail_name, summary=metadata) %}
+            {% if item.note %}<p class="favorite-note" dir="auto">{{ item.note }}</p>{% endif %}
+            <div class="favorite-tools">
+              <details class="favorite-editor">
+                <summary>{{ 'Edit note' if item.note else 'Add note' }}<span class="sr-only"> for {{ item.trail_name }}, route {{ item.trail_id }}</span></summary>
+                <form class="favorite-note-form" method="post" action="{{ url_for('saved_note', saved_id=item.id) }}">
+                  <label for="note-{{ item.id }}">Your note<span class="sr-only"> for {{ item.trail_name }}, route {{ item.trail_id }}</span></label>
+                  <textarea id="note-{{ item.id }}" name="note" rows="3" dir="auto" maxlength="300" aria-describedby="note-limit-{{ item.id }}">{{ item.note }}</textarea>
+                  <div class="favorite-note-actions">
+                    <small id="note-limit-{{ item.id }}">300 characters max</small>
+                    <button type="submit" class="primary">Save note</button>
+                  </div>
+                </form>
+              </details>
+              <form class="favorite-remove" method="post" action="{{ url_for('saved_delete', saved_id=item.id) }}">
+                <button type="submit" aria-label="Remove {{ item.trail_name }}, route {{ item.trail_id }}, from favorites">Remove</button>
+              </form>
+            </div>
+          {% endcall %}
         {% endfor %}
       </div>
-    {% else %}
-      <p class="empty">Nothing saved yet. Open a trail and choose “Save this trail” to add it here.</p>
+      <p class="favorites-no-match" id="favorites-no-match" hidden>No matching trails. Try another name, note, or route ID.</p>
     {% endif %}
   </section>
+{% endblock %}
+
+{% block page_scripts %}
+  {{ super() }}
+  {% if saved %}<script src="{{ url_for('static', filename='favorites.js') }}" defer></script>{% endif %}
 {% endblock %}

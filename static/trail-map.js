@@ -42,7 +42,7 @@
   }
 
   container.hidden = false;
-  const map = L.map(container, {scrollWheelZoom: false, maxZoom: 19});
+  const map = L.map(container, {scrollWheelZoom: true, maxZoom: 19});
   L.polyline(lines, {color: '#fff9e8', weight: 8, opacity: 0.95, interactive: false}).addTo(map);
   const route = L.polyline(lines, {color: '#a04423', weight: 4, interactive: false}).addTo(map);
 

@@ -3,6 +3,11 @@
 
 {% block title %}LebTrails | Explore Lebanon{% endblock %}
 
+{% block page_styles %}
+  {{ super() }}
+  <link rel="stylesheet" href="{{ url_for('static', filename='home-trails.css') }}">
+{% endblock %}
+
 {% block content %}
 
 {% set slides = ('lake', 'ridge', 'friends', 'sunset', 'sunrise', 'lebanon') %}
@@ -160,70 +165,62 @@
 <!-- FEATURED HIKING TRAILS             -->
 <!-- ================================== -->
 
-<section class="featured-trails wrap">
+{% set featured_art = {
+    '2835340': 'limestone-ridge',
+    '2837420': 'cedar-forest',
+    '2837421': 'terraced-valley',
+    '2838589': 'sunset-cliffs'
+} %}
+<section class="featured-trails" aria-labelledby="featured-trails-title">
+  <div class="wrap">
+    <header class="featured-heading">
+      <div>
+        <h2 id="featured-trails-title">Discover <em>Hiking Trails</em></h2>
+        <p>Find your next adventure in Lebanon.</p>
+      </div>
+      <a class="featured-browse" href="{{ url_for('trails') }}">Explore all trails</a>
+    </header>
 
-    <div class="section-heading">
-
-        <div>
-
-            <h2>Discover Hiking Trails</h2>
-
-            <p>
-                Find your next adventure in Lebanon.
-            </p>
-
-        </div>
-
-        <a href="{{ url_for('trails') }}">
-            Explore All Trails →
-        </a>
-
-    </div>
-
-
-    <div class="cards">
-
+    {% if trails %}
+      <ul class="featured-grid" role="list">
         {% for trail in trails %}
-
-        <a class="card trail-card"
-           href="{{ url_for('trail_detail', trail_id=trail.id) }}">
-
-            <div class="trail-card-content">
-
-                <h3>{{ trail.name }}</h3>
-
-                <p>
-                    {{ trail.distance_km }} km
-                </p>
-
-                <p>
-                    Elevation:
-                    {{ trail.elevation_gain_m }} m
-                </p>
-
-                <p>
-                    Duration:
-                    {{ trail.estimated_duration_display }}
-                </p>
-
-                <span class="difficulty {{ trail.difficulty|lower }}">
-                    {{ trail.difficulty }}
+          {% set art = featured_art.get(trail.id|string, 'limestone-ridge') %}
+          {% set photo_url = trail.image|default('') or url_for('static', filename='featured-trails/' ~ art ~ '.webp') %}
+          {% set grade = trail.difficulty|default('Unrated', true) %}
+          <li>
+            <a class="featured-card" href="{{ url_for('trail_detail', trail_id=trail.id) }}">
+              <div class="featured-visual">
+                <img src="{{ photo_url }}" alt="" loading="lazy" decoding="async">
+                <span class="featured-grade" data-level="{{ grade|lower }}">
+                  <span class="sr-only">Difficulty </span>{{ grade }}
                 </span>
-
-            </div>
-
-        </a>
-
-        {% else %}
-
-        <p>
-            No hiking trails are currently available.
-        </p>
-
+                <div class="featured-caption">
+                  <span class="featured-route">Route {{ trail.id }}</span>
+                  <h3 dir="auto">{{ trail.name }}</h3>
+                </div>
+              </div>
+              <dl class="featured-stats">
+                <div>
+                  <dt>Distance</dt>
+                  <dd>{% if trail.distance_km is number %}{{ trail.distance_km }} km{% else %}Unavailable{% endif %}</dd>
+                </div>
+                <div>
+                  <dt>Elevation gain</dt>
+                  <dd>{% if trail.elevation_gain_m is number %}{{ '{:,}'.format(trail.elevation_gain_m) }} m{% else %}Unavailable{% endif %}</dd>
+                </div>
+                <div>
+                  <dt><abbr title="Estimated hiking time">Est. time</abbr></dt>
+                  <dd>{{ trail.estimated_duration_display|default('Unavailable', true) }}</dd>
+                </div>
+              </dl>
+            </a>
+          </li>
         {% endfor %}
-
-    </div>
-
+      </ul>
+    {% else %}
+      <p class="featured-empty">No hiking trails are currently available.</p>
+    {% endif %}
+  </div>
 </section>
 
 

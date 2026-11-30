@@ -15,7 +15,7 @@
       <nav aria-label="Main navigation">
         <a href="{{ url_for('home') }}"{% if request.endpoint == 'home' %} aria-current="page"{% endif %}>Home</a>
         {% if current_user %}
-          <a href="{{ url_for('favorites') }}"{% if request.endpoint == 'favorites' %} aria-current="page"{% endif %}>My favorites</a>
+          <a href="{{ url_for('saved') }}"{% if request.endpoint == 'saved' %} aria-current="page"{% endif %}>My favorites</a>
           <span class="who">{{ current_user.username }} · {{ current_user.points }} pts</span>
           <form class="logout" method="post" action="{{ url_for('logout') }}"><button type="submit">Log out</button></form>
         {% else %}

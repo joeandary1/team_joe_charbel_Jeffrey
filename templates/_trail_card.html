@@ -1,4 +1,4 @@
-{% macro trail_card(id, title, image, removable=false, summary='', trail=none) -%}
+{% macro trail_card(id, title, image='', summary='', trail=none) -%}
   <article class="trail-card" data-item="{{ id }}">
     <a class="card-link" href="{{ url_for('trail_detail', trail_id=id) }}">
       {% if image %}
@@ -32,19 +32,13 @@
       {% else %}
         <div class="card-caption">
           <div>
-            <strong dir="auto">{{ title }}</strong>
-            {% if summary %}<div><small>{{ summary }}</small></div>{% endif %}
+            {% if summary %}<p class="card-summary">{{ summary }}</p>{% endif %}
+            <h2 class="card-name" dir="auto">{{ title }}</h2>
           </div>
-          <span aria-hidden="true">→</span>
+          <span class="out-arrow" aria-hidden="true"></span>
         </div>
       {% endif %}
     </a>
-    {% if removable %}
-      <form method="post" action="{{ url_for('favorites_remove') }}">
-        <input type="hidden" name="item_id" value="{{ id }}">
-        <input type="hidden" name="next" value="{{ url_for('favorites') }}">
-        <button class="text-button" type="submit" aria-label="Remove {{ title }} from favorites">Remove</button>
-      </form>
-    {% endif %}
+    {% if caller is defined %}{{ caller() }}{% endif %}
   </article>
 {%- endmacro %}
