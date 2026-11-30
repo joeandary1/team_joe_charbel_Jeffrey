@@ -14,7 +14,10 @@ from flask import (Flask, render_template, request, redirect, url_for,
                    session, flash, abort)
 from werkzeug.security import generate_password_hash, check_password_hash
 
-from models import db, User, Favorite
+from models import (db, User, SavedTrail, HikeLog, RestaurantReview,
+                    Reward, Redemption)
+import points as points_rules
+from seed_rewards import seed_if_empty
 import api_client
 from validators import validate_signup, validate_login
 
@@ -39,20 +42,21 @@ app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 db.init_app(app)
 with app.app_context():
     db.create_all()
+    seed_if_empty()
 
 
 @app.context_processor
 def inject_globals():
-    """Make the logged-in user (and their favorite ids) available in templates."""
+    """Make the logged-in user (and their saved trail ids) available in templates."""
     user = None
-    favorite_ids = set()
+    saved_ids = set()
     if "user_id" in session:
         user = db.session.get(User, session["user_id"])
         if user:
-            favorite_ids = {f.item_id for f in user.favorites}
+            saved_ids = {s.trail_id for s in user.saved_trails} # (loop through the saved trails of the user and get the trail ids)
         else:
             session.clear()  # user no longer exists (e.g. after reset_db.py)
-    return {"current_user": user, "favorite_ids": favorite_ids}
+    return {"current_user": user, "saved_ids": saved_ids}
 
 
 def login_required(view):
@@ -63,6 +67,16 @@ def login_required(view):
             return redirect(url_for("login"))
         return view(*args, **kwargs)
     return wrapped
+
+def get_own_or_403(model, row_id):
+    """Load a row by id; 404 if it doesn't exist, 403 if it isn't the
+    logged-in member's. Use this for EVERY edit/delete of user data."""
+    row = db.session.get(model, row_id)
+    if row is None:
+        abort(404)
+    if row.user_id != session["user_id"]:
+        abort(403)
+    return row
 
 
 # ---------- content (from your API) --------------------------------
@@ -187,45 +201,60 @@ def logout():
     flash("You have been logged out.")
     return redirect(url_for("home"))
 
+# saved trails, reviews, hikes & points
 
-# ---------- favorites (login required) -----------------------------
-@app.route("/favorites")
+
+@app.route("/saved")
 @login_required
-def favorites():
-    items = Favorite.query.filter_by(user_id=session["user_id"]).all()
-    return render_template("favorites.html", favorites=items)
+def saved():
+    rows = SavedTrail.query.filter_by(user_id=session["user_id"]) \
+        .order_by(SavedTrail.created_at.desc()).all()
+    return render_template("saved.html", saved=rows)
 
-
-@app.route("/favorites/add", methods=["POST"])
+@app.route("/saved/add", methods=["POST"])
 @login_required
-def favorites_add():
-    item_id = request.form.get("item_id", "").strip()
-    if item_id:
-        exists = Favorite.query.filter_by(
-            user_id=session["user_id"], item_id=item_id).first()
-        if exists:
-            flash("Already in your favorites.")
-        else:
-            db.session.add(Favorite(
-                user_id=session["user_id"], item_id=item_id,
-                item_title=request.form.get("item_title", ""),
-                item_image=request.form.get("item_image", "")))
-            db.session.commit()
-            flash("Saved to favorites.")
-    return redirect(request.form.get("next") or url_for("favorites"))
-
-
-@app.route("/favorites/remove", methods=["POST"])
-@login_required
-def favorites_remove():
-    item_id = request.form.get("item_id", "").strip()
-    fav = Favorite.query.filter_by(
-        user_id=session["user_id"], item_id=item_id).first()
-    if fav:
-        db.session.delete(fav)
+def saved_add():
+    trail_id = request.form.get("trail_id", "").strip()
+    trail = api_client.get_catalog_trail(trail_id) if trail_id.isdigit() else None
+    if not trail:
+        abort(400)
+    exists = SavedTrail.query.filter_by(
+        user_id=session["user_id"], trail_id=trail_id).first()
+    if exists:
+        flash("Already in your saved trails.")
+    else:
+        # the name comes from our trail data, never from the form
+        db.session.add(SavedTrail(user_id=session["user_id"], trail_id=trail_id,
+                                  trail_name=trail["name"]))
         db.session.commit()
-        flash("Removed from favorites.")
-    return redirect(request.form.get("next") or url_for("favorites"))
+        flash("Trail saved.")
+    return redirect(url_for("trail_detail", trail_id=trail_id))
+
+@app.route("/saved/<int:saved_id>/note", methods=["POST"])
+@login_required
+def saved_note(saved_id):
+    row = get_own_or_403(SavedTrail, saved_id)
+    note = request.form.get("note", "").strip()
+    if len(note) > 300:
+        flash("Note must be at most 300 characters.")
+    else:
+        row.note = note
+        db.session.commit()
+        flash("Note updated.")
+    return redirect(url_for("saved"))
+
+@app.route("/saved/<int:saved_id>/delete", methods=["POST"])
+@login_required
+def saved_delete(saved_id):
+    row = get_own_or_403(SavedTrail, saved_id)
+    trail_id = row.trail_id
+    db.session.delete(row)
+    db.session.commit()
+    flash("Removed from saved trails.")
+    if request.form.get("next") == "trail":
+        return redirect(url_for("trail_detail", trail_id=trail_id))
+    return redirect(url_for("saved"))
+
 
 
 

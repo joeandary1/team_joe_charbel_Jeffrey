@@ -422,3 +422,17 @@ h2 { font-size: clamp(2rem, 3.4vw, 3.25rem); }
   .search button span { display: none; }
   .slide-controls { padding-inline: 0; }
 }
+
+
+/* Trail stats, difficulty chips, saved-trail notes (added by Person B when
+   connecting the trail data to the templates -- Person C can restyle freely) */
+.card-stats { display: flex; flex-wrap: wrap; gap: .35rem .9rem; padding: 0 1rem 1rem; color: var(--muted); font-size: .93rem; }
+.difficulty { display: inline-block; padding: .1rem .55rem; border-radius: 999px; border: 1px solid var(--line); font-weight: 650; font-size: .85rem; }
+.difficulty.easy { color: #9fd89a; border-color: #9fd89a; }
+.difficulty.moderate { color: #ffd27a; border-color: #ffd27a; }
+.difficulty.hard { color: #ff8f7a; border-color: #ff8f7a; }
+.trail-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 1rem; margin: 1.5rem 0; }
+.trail-stats dt { color: var(--muted); font-size: .9rem; }
+.trail-stats dd { margin: .2rem 0 0; font-weight: 650; font-size: 1.15rem; }
+.note-form { display: flex; gap: .5rem; padding: .6rem 1rem; border-top: 1px solid var(--line); }
+.note-form input { flex: 1; min-width: 0; padding: .45rem .6rem; background: var(--paper); color: var(--ink); border: 1px solid var(--control-line); border-radius: 6px; }

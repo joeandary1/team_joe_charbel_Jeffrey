@@ -1,15 +1,15 @@
-{% macro trail_card(id, title, image, removable=false) -%}
-  <article class="trail-card" data-item="{{ id }}">
-    <a class="card-link" href="{{ url_for('item', item_id=id) }}">
-      <span class="card-image">{% if image %}<img src="{{ image }}" alt="" loading="lazy">{% endif %}</span>
-      <span class="card-caption"><strong>{{ title }}</strong><span aria-hidden="true">→</span></span>
+{# One trail in a list. `t` is a trail from api_client (catalogue):
+   id, name, distance_km, elevation_gain_m, estimated_duration_display, difficulty #}
+{% macro trail_card(t) -%}
+  <article class="trail-card" data-item="{{ t.id }}">
+    <a class="card-link" href="{{ url_for('trail_detail', trail_id=t.id) }}">
+      <span class="card-caption"><strong>{{ t.name }}</strong><span aria-hidden="true">→</span></span>
+      <span class="card-stats">
+        <span>{{ t.distance_km }} km</span>
+        <span>{{ t.elevation_gain_m }} m gain</span>
+        <span>{{ t.estimated_duration_display }}</span>
+        {% if t.difficulty %}<span class="difficulty {{ t.difficulty|lower }}">{{ t.difficulty }}</span>{% endif %}
+      </span>
     </a>
-    {% if removable %}
-      <form method="post" action="{{ url_for('favorites_remove') }}">
-        <input type="hidden" name="item_id" value="{{ id }}">
-        <input type="hidden" name="next" value="{{ url_for('favorites') }}">
-        <button class="text-button" type="submit" aria-label="Remove {{ title }} from favorites">Remove</button>
-      </form>
-    {% endif %}
   </article>
 {%- endmacro %}

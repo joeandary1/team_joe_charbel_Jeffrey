@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Saved trails{% endblock %}
+{% block content %}
+  {# Each `s` is a SavedTrail row: id, trail_id, trail_name, note, created_at #}
+  <section class="listing wrap">
+    <div class="listing-head"><div><h1>Saved trails</h1><p class="listing-note">Trails you’ve saved for later, with your own notes.</p></div>
+      <a class="plain-link" href="{{ url_for('trails') }}">Find a trail <span aria-hidden="true">→</span></a></div>
+    {% if saved %}
+      <div class="cards">
+        {% for s in saved %}
+          <article class="trail-card">
+            <a class="card-link" href="{{ url_for('trail_detail', trail_id=s.trail_id) }}">
+              <span class="card-caption"><strong>{{ s.trail_name }}</strong><span aria-hidden="true">→</span></span>
+            </a>
+            <form class="note-form" method="post" action="{{ url_for('saved_note', saved_id=s.id) }}">
+              <label class="sr-only" for="note-{{ s.id }}">Note for {{ s.trail_name }}</label>
+              <input id="note-{{ s.id }}" type="text" name="note" maxlength="300" value="{{ s.note }}" placeholder="Add a note, e.g. “go in spring”">
+              <button class="text-button" type="submit">Save note</button>
+            </form>
+            <form method="post" action="{{ url_for('saved_delete', saved_id=s.id) }}">
+              <button class="text-button" type="submit" aria-label="Remove {{ s.trail_name }} from saved trails">Remove</button>
+            </form>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="empty">Nothing saved yet. Open a trail and choose “Save this trail” to add it here.</p>
+    {% endif %}
+  </section>
+{% endblock %}
