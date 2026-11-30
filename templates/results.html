@@ -1,17 +1,38 @@
 {% extends "base.html" %}
 {% from "_search.html" import search_box %}
 {% from "_trail_card.html" import trail_card %}
-{% block title %}Trails{% endblock %}
+
+{% block title %}Trail search{% endblock %}
+{% block page_styles %}
+  {{ super() }}
+  <link rel="stylesheet" href="{{ url_for('static', filename='trail-cards.css') }}">
+{% endblock %}
 {% block content %}
   <section class="listing wrap">
     <div class="listing-head">
-      <div><h1>Trails</h1><p class="listing-note">{% if query %}Results for “{{ query }}”{% else %}All {{ trails|length }} hiking trails in Lebanon.{% endif %}</p></div>
+      <div>
+        <h1>Trail search</h1>
+        <p class="listing-note">
+          {% if query %}Results for “{{ query }}”{% else %}Search for a trail by name.{% endif %}
+        </p>
+      </div>
       {{ search_box(query, 'results-query') }}
     </div>
+
     {% if trails %}
-      <div class="cards">{% for t in trails %}{{ trail_card(t) }}{% endfor %}</div>
+      <div class="cards trail-results">
+        {% for trail in trails %}
+          {{ trail_card(trail.id, trail.name, trail.image|default(''), trail=trail) }}
+        {% endfor %}
+      </div>
     {% else %}
-      <p class="empty">No trails found. Try another name.</p>
+      <p class="empty">
+        {% if query %}
+          No trails found. Try another name or <a href="{{ url_for('trails') }}">browse all trails</a>.
+        {% else %}
+          No trails are available yet.
+        {% endif %}
+      </p>
     {% endif %}
   </section>
 {% endblock %}

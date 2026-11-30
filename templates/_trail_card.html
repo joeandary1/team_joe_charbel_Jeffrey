@@ -1,15 +1,50 @@
-{# One trail in a list. `t` is a trail from api_client (catalogue):
-   id, name, distance_km, elevation_gain_m, estimated_duration_display, difficulty #}
-{% macro trail_card(t) -%}
-  <article class="trail-card" data-item="{{ t.id }}">
-    <a class="card-link" href="{{ url_for('trail_detail', trail_id=t.id) }}">
-      <span class="card-caption"><strong>{{ t.name }}</strong><span aria-hidden="true">→</span></span>
-      <span class="card-stats">
-        <span>{{ t.distance_km }} km</span>
-        <span>{{ t.elevation_gain_m }} m gain</span>
-        <span>{{ t.estimated_duration_display }}</span>
-        {% if t.difficulty %}<span class="difficulty {{ t.difficulty|lower }}">{{ t.difficulty }}</span>{% endif %}
-      </span>
+{% macro trail_card(id, title, image, removable=false, summary='', trail=none) -%}
+  <article class="trail-card" data-item="{{ id }}">
+    <a class="card-link" href="{{ url_for('trail_detail', trail_id=id) }}">
+      {% if image %}
+        <span class="card-image"><img src="{{ image }}" alt="" loading="lazy"></span>
+      {% endif %}
+      {% if trail is not none %}
+        {% set difficulty = trail.difficulty|default('Unrated', true) %}
+        <div class="trail-result-body">
+          <div class="trail-result-top">
+            <span class="trail-grade" data-level="{{ difficulty|lower }}">
+              <span class="sr-only">Difficulty </span>{{ difficulty }}
+            </span>
+            <span class="out-arrow trail-result-arrow" aria-hidden="true"></span>
+          </div>
+          <h2 class="trail-result-name" dir="auto">{{ title }}</h2>
+          <dl class="trail-facts">
+            <div>
+              <dt>Distance</dt>
+              <dd>{% if trail.distance_km is number %}{{ trail.distance_km }} <small>km</small>{% else %}Unavailable{% endif %}</dd>
+            </div>
+            <div>
+              <dt>Elevation gain</dt>
+              <dd>{% if trail.elevation_gain_m is number %}{{ '{:,}'.format(trail.elevation_gain_m) }} <small>m</small>{% else %}Unavailable{% endif %}</dd>
+            </div>
+            <div>
+              <dt><abbr title="Estimated hiking time">Est. time</abbr></dt>
+              <dd>{{ trail.estimated_duration_display|default('Unavailable', true) }}</dd>
+            </div>
+          </dl>
+        </div>
+      {% else %}
+        <div class="card-caption">
+          <div>
+            <strong dir="auto">{{ title }}</strong>
+            {% if summary %}<div><small>{{ summary }}</small></div>{% endif %}
+          </div>
+          <span aria-hidden="true">→</span>
+        </div>
+      {% endif %}
     </a>
+    {% if removable %}
+      <form method="post" action="{{ url_for('favorites_remove') }}">
+        <input type="hidden" name="item_id" value="{{ id }}">
+        <input type="hidden" name="next" value="{{ url_for('favorites') }}">
+        <button class="text-button" type="submit" aria-label="Remove {{ title }} from favorites">Remove</button>
+      </form>
+    {% endif %}
   </article>
 {%- endmacro %}

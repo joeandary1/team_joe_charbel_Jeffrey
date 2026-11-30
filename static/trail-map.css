@@ -1,0 +1,43 @@
+.trail-map-section {
+  margin-block-start: clamp(2.5rem, 6vw, 4.5rem);
+  border-block-start: 1px solid var(--line);
+  padding-block-start: clamp(1.5rem, 3vw, 2.5rem);
+}
+
+.trail-map-heading, .trail-map-tools {
+  display: flex;
+  align-items: center;
+  gap: .75rem 1.5rem;
+  flex-wrap: wrap;
+}
+
+.trail-map-heading {
+  justify-content: space-between;
+  margin-block-end: 1rem;
+}
+
+.trail-map {
+  height: clamp(18rem, 52vh, 32rem);
+  width: 100%;
+  isolation: isolate;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: #e2e8dc;
+  color-scheme: light;
+}
+
+.trail-map .leaflet-control-zoom a {
+  width: 2.5rem;
+  height: 2.5rem;
+  line-height: 2.5rem;
+}
+
+.trail-map .leaflet-control-attribution {
+  background: #fffcf4;
+  color: #26382b;
+}
+
+.trail-map .leaflet-control-attribution a { color: #204e49; }
+.trail-map-section [hidden] { display: none; }
+.trail-map-tools { margin-block-start: .8rem; }
+.trail-map-status { color: var(--muted); }
