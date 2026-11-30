@@ -256,7 +256,272 @@ def saved_delete(saved_id):
     return redirect(url_for("saved"))
 
 
+@app.route("/api/weather/<trail_id>")
+def trail_weather(trail_id):
 
+
+    # 1. Validate trail ID
+    if not trail_id.isdigit():
+        return {"error": "Invalid trail ID."}, 400
+
+    # 2. Find the requested trail
+    trail = api_client.get_catalog_trail(trail_id)
+
+    if not trail:
+        return {"error": "Trail not found."}, 404
+
+    # 3. Get selected date
+    selected_date = request.args.get("date", "").strip()
+
+    if not selected_date:
+        return {"error": "Please select a date."}, 400
+
+    # 4. Get trail coordinates
+    # The catalogue stores the geometry, so use its first coordinate.
+    segments = trail.get("geometry", [])
+
+    if not segments or not segments[0]:
+        return {"error": "Trail coordinates unavailable."}, 404
+
+    latitude = segments[0][0].get("lat")
+    longitude = segments[0][0].get("lon")
+
+    # 5. Request weather for selected date
+    weather = api_client.get_weather_for_date(
+        latitude,
+        longitude,
+        selected_date
+    )
+
+    if weather is None:
+        return {
+            "error": (
+                "Weather unavailable for this date. "
+                "Choose a date within the available forecast."
+            )
+        }, 400
+
+    # 6. Return weather as JSON
+    return {
+        "trail_id": trail_id,
+        "trail_name": trail["name"],
+        "weather": weather
+    }, 200
+
+    # ==========================================================
+# NEARBY RESTAURANTS
+# ==========================================================
+
+@app.route("/trails/<trail_id>/restaurants")
+def trail_restaurants(trail_id):
+
+    # Validate trail ID
+    if not trail_id.isdigit():
+        return {"error": "Invalid trail ID."}, 400
+
+    # Find trail
+    trail = api_client.get_catalog_trail(trail_id)
+
+    if not trail:
+        return {"error": "Trail not found."}, 404
+
+    # Get trail geometry
+    segments = trail.get("geometry", [])
+
+    if not segments:
+        return {"error": "Trail coordinates unavailable."}, 404
+
+    # Use the first trail coordinate
+    latitude = segments[0][0].get("lat")
+    longitude = segments[0][0].get("lon")
+
+    # Get nearby restaurants
+    radius = request.args.get("radius", default=1500, type=int)
+
+    if radius < 100 or radius > 5000:
+        return {"error": "Radius must be between 100 and 5000 metres."}, 400
+
+    restaurants = api_client.get_nearby_restaurants(
+        latitude,
+        longitude,
+        radius=radius
+    )
+
+    return {
+        "trail_id": trail_id,
+        "trail_name": trail["name"],
+        "search_radius": radius,
+        "total_restaurants": len(restaurants),
+        "restaurants": restaurants
+    }, 200
+# ==========================================================
+# RESTAURANT REVIEWS
+# ==========================================================
+
+@app.route("/restaurants/<restaurant_id>")
+@login_required
+def restaurant_reviews(restaurant_id):
+
+    if not restaurant_id.isdigit():
+        abort(400)
+
+    reviews = RestaurantReview.query.filter_by(
+        restaurant_id=restaurant_id
+    ).order_by(
+        RestaurantReview.created_at.desc()
+    ).all()
+
+    average_rating = db.session.query(
+        db.func.avg(RestaurantReview.rating)
+    ).filter_by(
+        restaurant_id=restaurant_id
+    ).scalar()
+
+    return {
+        "restaurant_id": restaurant_id,
+        "total_reviews": len(reviews),
+        "average_rating": round(average_rating, 2) if average_rating else None,
+
+        "reviews": [
+            {
+                "id": review.id,
+                "username": review.user.username,
+                "rating": review.rating,
+                "comment": review.comment,
+                "created_at": review.created_at.isoformat()
+            }
+            for review in reviews
+        ]
+    }, 200
+
+@app.route(
+    "/restaurants/<restaurant_id>/reviews",
+    methods=["POST"]
+)
+@login_required
+def add_restaurant_review(restaurant_id):
+
+    if not restaurant_id.isdigit():
+        abort(400)
+
+    # Accept form data or JSON
+    data = request.get_json(silent=True) or request.form
+
+    restaurant_name = data.get(
+        "restaurant_name", ""
+    ).strip()
+
+    comment = data.get("comment", "").strip()
+
+    try:
+        rating = int(data.get("rating"))
+    except (TypeError, ValueError):
+        return {"error": "Rating must be an integer."}, 400
+
+    if not restaurant_name or len(restaurant_name) > 255:
+        return {"error": "Invalid restaurant name."}, 400
+
+    if rating < 1 or rating > 5:
+        return {"error": "Rating must be between 1 and 5."}, 400
+
+    if len(comment) > 500:
+        return {"error": "Comment must not exceed 500 characters."}, 400
+
+    # Prevent duplicate reviews
+    existing = RestaurantReview.query.filter_by(
+        user_id=session["user_id"],
+        restaurant_id=restaurant_id
+    ).first()
+
+    if existing:
+        return {
+            "error": "You have already reviewed this restaurant."
+        }, 409
+
+    review = RestaurantReview(
+        user_id=session["user_id"],
+        restaurant_id=restaurant_id,
+        restaurant_name=restaurant_name,
+        rating=rating,
+        comment=comment
+    )
+
+    db.session.add(review)
+
+    try:
+        db.session.commit()
+
+    except Exception as error:
+        db.session.rollback()
+        print("Review creation error:", error)
+
+        return {"error": "Could not save review."}, 500
+
+    return {
+        "message": "Review submitted successfully.",
+        "review_id": review.id
+    }, 201
+
+@app.route(
+    "/reviews/<int:review_id>/edit",
+    methods=["POST"]
+)
+@login_required
+def edit_restaurant_review(review_id):
+
+    review = get_own_or_403(
+        RestaurantReview,
+        review_id
+    )
+
+    data = request.get_json(silent=True) or request.form
+
+    try:
+        rating = int(data.get("rating"))
+    except (TypeError, ValueError):
+        return {"error": "Invalid rating."}, 400
+
+    comment = data.get("comment", "").strip()
+
+    if rating < 1 or rating > 5:
+        return {"error": "Rating must be between 1 and 5."}, 400
+
+    if len(comment) > 500:
+        return {"error": "Comment must not exceed 500 characters."}, 400
+
+    review.rating = rating
+    review.comment = comment
+
+    db.session.commit()
+
+    return {
+        "message": "Review updated successfully."
+    }, 200
+
+@app.route(
+    "/reviews/<int:review_id>/delete",
+    methods=["POST"]
+)
+@login_required
+def delete_restaurant_review(review_id):
+
+    review = get_own_or_403(
+        RestaurantReview,
+        review_id
+    )
+
+    db.session.delete(review)
+    db.session.commit()
+
+    return {
+        "message": "Review deleted successfully."
+    }, 200
+
+
+# ==========================================================
+# RUN FLASK APPLICATION
+# ==========================================================
 
 if __name__ == "__main__":
     app.run(debug=True)
+

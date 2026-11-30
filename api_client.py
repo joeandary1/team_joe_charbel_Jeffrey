@@ -762,3 +762,376 @@ def get_catalog_trail(trail_id):
             return trail
 
     return None
+
+# ==========================================================
+# GET WEATHER FOR A USER-SELECTED DATE
+# ==========================================================
+
+from datetime import date, datetime, timedelta
+from zoneinfo import ZoneInfo
+
+# Separate cache for date-specific forecasts
+_selected_weather_cache = {}
+
+
+def get_weather_for_date(lat, lon, selected_date):
+    """
+    Return the weather forecast for a selected hiking date.
+
+    Available forecast: today through the next 6 days.
+    Cache duration: 15 minutes.
+    """
+
+    try:
+        lat = float(lat)
+        lon = float(lon)
+
+        if not (-90 <= lat <= 90):
+            return None
+
+        if not (-180 <= lon <= 180):
+            return None
+
+        selected_date = date.fromisoformat(str(selected_date))
+
+    except (TypeError, ValueError):
+        return None
+
+    # Get today's date in Lebanon
+    today = datetime.now(
+        ZoneInfo("Asia/Beirut")
+    ).date()
+
+    last_available_date = today + timedelta(days=6)
+
+    # Validate selected date
+    if selected_date < today or selected_date > last_available_date:
+        return None
+
+    cache_key = (
+        round(lat, 4),
+        round(lon, 4),
+        selected_date.isoformat()
+    )
+
+    # Check 15-minute cache
+    cached = _selected_weather_cache.get(cache_key)
+
+    if cached and time.time() - cached["time"] < 900:
+        return cached["data"]
+
+    params = {
+        "latitude": lat,
+        "longitude": lon,
+        "daily": (
+            "weather_code,"
+            "temperature_2m_max,"
+            "temperature_2m_min,"
+            "precipitation_probability_max,"
+            "sunrise,"
+            "sunset"
+        ),
+        "forecast_days": 7,
+        "timezone": "Asia/Beirut"
+    }
+
+    try:
+        response = requests.get(
+            OPEN_METEO_URL,
+            params=params,
+            timeout=TIMEOUT
+        )
+
+        response.raise_for_status()
+
+        weather = response.json()
+
+        daily = weather.get("daily", {})
+
+        dates = daily.get("time", [])
+
+        if selected_date.isoformat() not in dates:
+            return None
+
+        index = dates.index(selected_date.isoformat())
+
+        result = {
+            "date": dates[index],
+            "weather_code": daily["weather_code"][index],
+
+"weather_description": get_weather_description(
+    daily["weather_code"][index]
+),
+            "temperature_max": daily["temperature_2m_max"][index],
+            "temperature_min": daily["temperature_2m_min"][index],
+            "precipitation_probability": daily["precipitation_probability_max"][index],
+            "sunrise": daily["sunrise"][index],
+            "sunset": daily["sunset"][index],
+            "timezone": weather.get("timezone"),
+            "units": weather.get("daily_units")
+        }
+
+        # Save in cache
+        _selected_weather_cache[cache_key] = {
+            "data": result,
+            "time": time.time()
+        }
+
+        return result
+
+    except (
+        requests.RequestException,
+        ValueError,
+        KeyError,
+        TypeError
+    ) as error:
+
+        print("Selected-date weather error:", error)
+
+        return None
+
+def get_weather_description(code):
+
+    descriptions = {
+        0: "Clear sky",
+        1: "Mainly clear",
+        2: "Partly cloudy",
+        3: "Overcast",
+        45: "Fog",
+        48: "Depositing rime fog",
+        51: "Light drizzle",
+        53: "Moderate drizzle",
+        55: "Dense drizzle",
+        61: "Slight rain",
+        63: "Moderate rain",
+        65: "Heavy rain",
+        71: "Slight snow",
+        73: "Moderate snow",
+        75: "Heavy snow",
+        80: "Rain showers",
+        81: "Moderate rain showers",
+        82: "Violent rain showers",
+        95: "Thunderstorm",
+        96: "Thunderstorm with hail",
+        99: "Thunderstorm with heavy hail"
+    }
+
+    return descriptions.get(code, "Unknown weather")
+
+# ==========================================================
+# LEBTRAILS - NEARBY RESTAURANTS AND CAFES
+# ==========================================================
+
+_restaurants_cache = {}
+
+RESTAURANT_CACHE_DURATION = 1800  # 30 minutes
+
+
+def get_nearby_restaurants(lat, lon, radius=1500):
+
+    """
+    Retrieve restaurants and cafes near a hiking trail.
+    Cache results for 30 minutes.
+    Retry temporary Overpass server failures.
+    """
+
+    try:
+        lat = float(lat)
+        lon = float(lon)
+        radius = int(radius)
+
+        if not (-90 <= lat <= 90):
+            return []
+
+        if not (-180 <= lon <= 180):
+            return []
+
+        if not (100 <= radius <= 5000):
+            return []
+
+    except (TypeError, ValueError):
+        return []
+
+    cache_key = (
+        round(lat, 4),
+        round(lon, 4),
+        radius
+    )
+
+    cached = _restaurants_cache.get(cache_key)
+
+    # Return cached data if available
+    if cached and time.time() - cached["time"] < 1800:
+        return cached["data"]
+
+    query = f"""
+    [out:json][timeout:25];
+
+    (
+      node["amenity"~"restaurant|cafe"](around:{radius},{lat},{lon});
+      way["amenity"~"restaurant|cafe"](around:{radius},{lat},{lon});
+      relation["amenity"~"restaurant|cafe"](around:{radius},{lat},{lon});
+    );
+
+    out center tags;
+    """
+
+    for attempt in range(3):
+
+        try:
+
+            response = requests.post(
+                OVERPASS_URL,
+                data={"data": query},
+                headers=HEADERS,
+                timeout=TIMEOUT
+            )
+
+            if response.status_code in (429, 502, 503, 504):
+
+                print(
+                    "Overpass busy. Attempt:",
+                    attempt + 1
+                )
+
+                if attempt < 2:
+                    time.sleep(10 * (attempt + 1))
+
+                continue
+
+            response.raise_for_status()
+
+            data = response.json()
+
+            restaurants = []
+
+            for element in data.get("elements", []):
+
+                tags = element.get("tags", {})
+
+                if element["type"] == "node":
+
+                    latitude = element.get("lat")
+                    longitude = element.get("lon")
+
+                else:
+
+                    center = element.get("center", {})
+
+                    latitude = center.get("lat")
+                    longitude = center.get("lon")
+
+                if latitude is None or longitude is None:
+                    continue
+
+                restaurant = {
+
+                    "id": str(element["id"]),
+                    "osm_type": element["type"],
+
+                    "name": (
+                        tags.get("name")
+                        or tags.get("name:en")
+                        or "Unnamed Restaurant"
+                    ),
+
+                    "type": tags.get("amenity"),
+                    "cuisine": tags.get("cuisine"),
+
+                    "phone": (
+                        tags.get("phone")
+                        or tags.get("contact:phone")
+                    ),
+
+                    "opening_hours": tags.get("opening_hours"),
+
+                    "latitude": latitude,
+                    "longitude": longitude
+
+                }
+
+                restaurants.append(restaurant)
+
+            # Cache successful results, including empty results
+            _restaurants_cache[cache_key] = {
+                "data": restaurants,
+                "time": time.time()
+            }
+
+            print(
+                "Nearby restaurants retrieved:",
+                len(restaurants)
+            )
+
+            return restaurants
+
+        except requests.exceptions.RequestException as error:
+
+            print("Restaurant API error:", error)
+
+            if attempt < 2:
+                time.sleep(10 * (attempt + 1))
+
+    # If API fails, preserve previously cached data
+    if cached:
+        print("Returning previously cached restaurant results.")
+        return cached["data"]
+
+    return []
+
+
+# ==========================================================
+# SEARCH RESTAURANTS ALONG AN ENTIRE TRAIL
+# ==========================================================
+
+def get_restaurants_along_trail(segments, radius=1500):
+
+    """
+    Search restaurants around a maximum of 3 representative
+    points along the hiking trail.
+    """
+
+    if not segments:
+        return []
+
+    # Collect all valid points
+    all_points = []
+
+    for segment in segments:
+        all_points.extend(segment)
+
+    if not all_points:
+        return []
+
+    # Select start, middle and end
+    indexes = [
+        0,
+        len(all_points) // 2,
+        len(all_points) - 1
+    ]
+
+    restaurants_by_id = {}
+
+    for index in indexes:
+
+        point = all_points[index]
+
+        restaurants = get_nearby_restaurants(
+            point["lat"],
+            point["lon"],
+            radius
+        )
+
+        for restaurant in restaurants:
+
+            key = (
+                restaurant["osm_type"],
+                restaurant["id"]
+            )
+
+            restaurants_by_id[key] = restaurant
+
+        # Avoid sending requests too quickly
+        time.sleep(5)
+
+    return list(restaurants_by_id.values())
