@@ -779,25 +779,31 @@ def get_catalog_trail(trail_id):
     return None
 
 # ==========================================================
-# GET WEATHER FOR A USER-SELECTED DATE
+# WEATHER FORECAST WITH LOCATION-BASED CACHING
 # ==========================================================
 
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
-# Separate cache for date-specific forecasts
-_selected_weather_cache = {}
+# Cache the COMPLETE seven-day forecast by location
+_forecast_cache = {}
+
+WEATHER_CACHE_DURATION = 900  # 15 minutes
 
 
 def get_weather_for_date(lat, lon, selected_date):
-    """
-    Return the weather forecast for a selected hiking date.
 
-    Available forecast: today through the next 6 days.
+    """
+    Retrieve weather for a selected date.
+
+    Fetches the seven-day forecast once per location.
+    Changing the selected date uses the existing cached forecast.
+
     Cache duration: 15 minutes.
     """
 
     try:
+
         lat = float(lat)
         lon = float(lon)
 
@@ -810,34 +816,44 @@ def get_weather_for_date(lat, lon, selected_date):
         selected_date = date.fromisoformat(str(selected_date))
 
     except (TypeError, ValueError):
+
         return None
 
-    # Get today's date in Lebanon
+    # Current date in Lebanon
     today = datetime.now(
         ZoneInfo("Asia/Beirut")
     ).date()
 
     last_available_date = today + timedelta(days=6)
 
-    # Validate selected date
     if selected_date < today or selected_date > last_available_date:
         return None
 
+    # Cache by location, NOT selected date
     cache_key = (
         round(lat, 4),
-        round(lon, 4),
-        selected_date.isoformat()
+        round(lon, 4)
     )
 
-    # Check 15-minute cache
-    cached = _selected_weather_cache.get(cache_key)
+    cached = _forecast_cache.get(cache_key)
 
-    if cached and time.time() - cached["time"] < 900:
-        return cached["data"]
+    # Reuse the complete forecast
+    if cached and time.time() - cached["time"] < WEATHER_CACHE_DURATION:
+
+        print("Weather cache HIT:", cache_key)
+
+        return extract_selected_weather(
+            cached["data"],
+            selected_date
+        )
+
+    print("Weather cache MISS:", cache_key)
 
     params = {
+
         "latitude": lat,
         "longitude": lon,
+
         "daily": (
             "weather_code,"
             "temperature_2m_max,"
@@ -846,16 +862,37 @@ def get_weather_for_date(lat, lon, selected_date):
             "sunrise,"
             "sunset"
         ),
+
         "forecast_days": 7,
+
         "timezone": "Asia/Beirut"
+
     }
 
     try:
+
         response = requests.get(
             OPEN_METEO_URL,
             params=params,
             timeout=TIMEOUT
         )
+
+        # Handle rate limiting
+        if response.status_code == 429:
+
+            print("Open-Meteo rate limit reached.")
+
+            # Reuse expired cached forecast if available
+            if cached:
+
+                print("Using previously cached forecast.")
+
+                return extract_selected_weather(
+                    cached["data"],
+                    selected_date
+                )
+
+            return None
 
         response.raise_for_status()
 
@@ -863,36 +900,24 @@ def get_weather_for_date(lat, lon, selected_date):
 
         daily = weather.get("daily", {})
 
-        dates = daily.get("time", [])
-
-        if selected_date.isoformat() not in dates:
+        if not daily.get("time"):
             return None
 
-        index = dates.index(selected_date.isoformat())
+        # Cache the entire seven-day response
+        _forecast_cache[cache_key] = {
 
-        result = {
-            "date": dates[index],
-            "weather_code": daily["weather_code"][index],
+            "data": weather,
 
-"weather_description": get_weather_description(
-    daily["weather_code"][index]
-),
-            "temperature_max": daily["temperature_2m_max"][index],
-            "temperature_min": daily["temperature_2m_min"][index],
-            "precipitation_probability": daily["precipitation_probability_max"][index],
-            "sunrise": daily["sunrise"][index],
-            "sunset": daily["sunset"][index],
-            "timezone": weather.get("timezone"),
-            "units": weather.get("daily_units")
-        }
-
-        # Save in cache
-        _selected_weather_cache[cache_key] = {
-            "data": result,
             "time": time.time()
+
         }
 
-        return result
+        print("Seven-day forecast cached successfully.")
+
+        return extract_selected_weather(
+            weather,
+            selected_date
+        )
 
     except (
         requests.RequestException,
@@ -903,32 +928,97 @@ def get_weather_for_date(lat, lon, selected_date):
 
         print("Selected-date weather error:", error)
 
+        # Fallback to previously cached data
+        if cached:
+
+            return extract_selected_weather(
+                cached["data"],
+                selected_date
+            )
+
         return None
+
+
+# ==========================================================
+# EXTRACT WEATHER FOR SELECTED DATE
+# ==========================================================
+
+def extract_selected_weather(weather, selected_date):
+
+    daily = weather.get("daily", {})
+
+    dates = daily.get("time", [])
+
+    selected_date = selected_date.isoformat()
+
+    if selected_date not in dates:
+        return None
+
+    index = dates.index(selected_date)
+
+    code = daily["weather_code"][index]
+
+    return {
+
+        "date": selected_date,
+
+        "weather_code": code,
+
+        "weather_description": get_weather_description(code),
+
+        "temperature_max": daily["temperature_2m_max"][index],
+
+        "temperature_min": daily["temperature_2m_min"][index],
+
+        "precipitation_probability": daily["precipitation_probability_max"][index],
+
+        "sunrise": daily["sunrise"][index],
+
+        "sunset": daily["sunset"][index],
+
+        "timezone": weather.get("timezone"),
+
+        "units": weather.get("daily_units")
+
+    }
+
+
+# ==========================================================
+# WEATHER CODE DESCRIPTIONS
+# ==========================================================
 
 def get_weather_description(code):
 
     descriptions = {
+
         0: "Clear sky",
         1: "Mainly clear",
         2: "Partly cloudy",
         3: "Overcast",
+
         45: "Fog",
         48: "Depositing rime fog",
+
         51: "Light drizzle",
         53: "Moderate drizzle",
         55: "Dense drizzle",
+
         61: "Slight rain",
         63: "Moderate rain",
         65: "Heavy rain",
+
         71: "Slight snow",
         73: "Moderate snow",
         75: "Heavy snow",
+
         80: "Rain showers",
         81: "Moderate rain showers",
         82: "Violent rain showers",
+
         95: "Thunderstorm",
         96: "Thunderstorm with hail",
         99: "Thunderstorm with heavy hail"
+
     }
 
     return descriptions.get(code, "Unknown weather")
