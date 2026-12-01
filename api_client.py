@@ -632,6 +632,19 @@ GEOMETRY_FILE = os.path.join(
 _catalogue_cache = None
 
 
+# Card and page photos (paths inside static/). Trails are given these in
+# catalogue order and the list repeats; the first 4 match the homepage cards.
+TRAIL_PHOTOS = [
+    "featured-trails/limestone-ridge.webp", "featured-trails/cedar-forest.webp",
+    "featured-trails/terraced-valley.webp", "featured-trails/sunset-cliffs.webp",
+    "featured-trails/qadisha-valley.webp", "trail-photos/lebanon-2560.webp",
+    "featured-trails/bcharre-cedars.webp", "trail-photos/ridge-2560.webp",
+    "featured-trails/akkar-mountains.webp", "trail-photos/sunset-2560.webp",
+    "trail-photos/sunrise-2560.webp", "trail-photos/lake-2560.webp",
+    "trail-photos/friends-2560.webp",
+]
+
+
 # ==========================================================
 # LOAD TRAILS
 # ==========================================================
@@ -665,7 +678,7 @@ def load_trail_catalogue():
 
         catalogue = []
 
-        for trail in trails:
+        for index, trail in enumerate(trails):
 
             trail_id = str(trail["id"])
 
@@ -679,6 +692,8 @@ def load_trail_catalogue():
                 **trail,
 
                 "id": trail_id,
+
+                "photo": TRAIL_PHOTOS[index % len(TRAIL_PHOTOS)],
 
                 "geometry": geometry.get(
                     "segments",

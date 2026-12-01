@@ -1,0 +1,192 @@
+/* Trail detail page */
+.trail-page { padding-bottom: 4rem; }
+
+/* Hero */
+.trail-hero {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  min-block-size: clamp(22rem, 58vh, 36rem);
+  background: #263126;
+  color: #fff9e8;
+}
+.trail-hero-img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
+.trail-hero::after {
+  content: "";
+  position: absolute; inset: 0; z-index: -1;
+  background:
+    linear-gradient(180deg, rgb(12 19 14 / 55%) 0%, rgb(12 19 14 / 5%) 28%, rgb(12 19 14 / 30%) 55%, rgb(28 38 30 / 97%) 100%);
+}
+.trail-hero.no-photo::after { background: radial-gradient(ellipse at 20% 0%, #3c4d3c, #1c261e 70%); }
+.trail-hero-inner {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 2rem;
+  padding-block: clamp(1.2rem, 3vw, 2rem) clamp(4.5rem, 8vw, 6.5rem);
+}
+.trail-back {
+  align-self: flex-start;
+  padding: .45rem .9rem;
+  border-radius: 100vmax;
+  background: rgb(18 25 20 / 55%);
+  backdrop-filter: blur(6px);
+  color: #fff9e8;
+  font-weight: 650;
+  text-decoration: none;
+}
+.trail-back:hover { background: rgb(18 25 20 / 80%); }
+
+.trail-tags { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .7rem; font-weight: 600; text-shadow: 0 1px 4px rgb(0 0 0 / 50%); }
+.trail-tags .featured-grade { text-shadow: none; }
+.trail-hero h1 {
+  margin-top: .55rem;
+  max-inline-size: 18ch;
+  font-size: clamp(2.6rem, 6.2vw, 5.4rem);
+  text-shadow: 0 2px 16px rgb(0 0 0 / 35%);
+}
+.trail-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.4rem; }
+.trail-actions form { margin: 0; }
+.trail-btn {
+  display: inline-flex; align-items: center; gap: .5rem;
+  min-height: 3rem; padding-inline: 1.25rem;
+  border-radius: .9rem; font-weight: 700; text-decoration: none;
+}
+.trail-btn.ghost, .trail-btn.is-saved {
+  border: 2px solid rgb(255 249 232 / 75%);
+  background: rgb(18 25 20 / 40%);
+  backdrop-filter: blur(6px);
+  color: #fff9e8;
+}
+.trail-btn.ghost:hover, .trail-btn.is-saved:hover { border-color: #fff9e8; background: rgb(18 25 20 / 65%); }
+.trail-btn.is-saved span { color: var(--primary); }
+
+/* Stats band, overlapping the bottom of the hero */
+.trail-stats {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: calc(-1 * clamp(3rem, 5.5vw, 4.25rem)) 0 0;
+  border: 1px solid #8b9e78;
+  border-radius: clamp(.9rem, 1.5vw, 1.3rem);
+  background: #263126;
+  box-shadow: 0 18px 40px rgb(0 0 0 / 30%);
+  font-variant-numeric: tabular-nums;
+}
+.trail-stats > div { padding: clamp(1rem, 2.2vw, 1.6rem) clamp(1rem, 2.4vw, 2rem); }
+.trail-stats > div + div { border-inline-start: 1px solid #4f5f4c; }
+.trail-stats dt { color: #d0d7bd; font-size: clamp(.85rem, 1.1vw, 1rem); }
+.trail-stats dd { margin: .25rem 0 0; font-size: clamp(1.6rem, 3vw, 2.5rem); font-weight: 750; letter-spacing: -.03em; line-height: 1.1; }
+.trail-stats small { font-size: .55em; font-weight: 600; color: #d0d7bd; letter-spacing: 0; }
+
+/* Profile cards */
+.trail-profile { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(1rem, 2vw, 1.5rem); margin-top: clamp(1.5rem, 3vw, 2.5rem); }
+.profile-card { padding: clamp(1.1rem, 2.4vw, 1.8rem); border: 1px solid var(--line); border-radius: clamp(.9rem, 1.5vw, 1.3rem); background: #1c261e; }
+.profile-card h3 { margin: 0; font-size: clamp(1.25rem, 2vw, 1.6rem); letter-spacing: -.035em; }
+.profile-lead { margin-top: .4rem; color: var(--muted); }
+.profile-lead strong { color: var(--ink); }
+.profile-note { margin-top: 1rem; color: var(--muted); font-size: .9rem; }
+
+.effort-meter { margin-top: 1.4rem; }
+.effort-track { position: relative; display: grid; grid-template-columns: 8fr 8fr 14fr; gap: 3px; height: .7rem; }
+.effort-zone { border-radius: 100vmax; opacity: .85; }
+.effort-zone.easy { background: #afcda2; }
+.effort-zone.moderate { background: #f0cb72; }
+.effort-zone.hard { background: #efa17b; }
+.effort-marker {
+  position: absolute; top: 50%; left: var(--pos);
+  width: 1.35rem; height: 1.35rem; translate: -50% -50%;
+  border: 3px solid #1c261e; border-radius: 50%;
+  background: var(--ink); box-shadow: 0 0 0 2px var(--ink);
+}
+.effort-labels { display: grid; grid-template-columns: 8fr 8fr 14fr; margin-top: .55rem; color: var(--muted); font-size: .85rem; }
+
+.altitude-bar { position: relative; height: .7rem; margin-top: 1.4rem; border-radius: 100vmax; background: linear-gradient(90deg, #2f3c30, #4a5b47); }
+.altitude-range {
+  position: absolute; top: -.25rem; bottom: -.25rem;
+  left: var(--from); width: calc(var(--to) - var(--from)); min-width: .6rem;
+  border-radius: 100vmax; background: linear-gradient(90deg, #8fc3e8, #dbe9f4);
+  box-shadow: 0 0 0 3px #1c261e;
+}
+.altitude-labels { display: flex; justify-content: space-between; gap: 1rem; margin-top: .55rem; color: var(--muted); font-size: .85rem; }
+
+.trail-page .trail-map-section { margin-block-start: clamp(2rem, 4vw, 3.5rem); }
+
+@media (max-width: 52rem) {
+  /* 2 x 2 grid; the 1px gap shows the background as clean divider lines */
+  .trail-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; overflow: hidden; background: #4f5f4c; }
+  .trail-stats > div { background: #263126; }
+  .trail-stats > div + div { border-inline-start: 0; }
+  .trail-profile { grid-template-columns: 1fr; }
+}
+/* Phones: a shorter, calmer version of the same page */
+@media (max-width: 36rem) {
+  .trail-page { padding-bottom: 2.5rem; }
+  .trail-hero { min-block-size: 16.5rem; }
+  .trail-hero-inner { gap: 1rem; padding-block: .9rem 3.6rem; }
+  .trail-back { padding: .3rem .75rem; font-size: .9rem; }
+  .trail-tags { gap: .3rem .5rem; font-size: .85rem; }
+  .trail-tags .featured-grade { padding: .1rem .7rem; }
+  .trail-hero h1 { margin-top: .35rem; font-size: clamp(1.9rem, 8.5vw, 2.4rem); }
+
+  /* Buttons side by side, short labels */
+  .trail-actions { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-top: .9rem; }
+  .trail-actions:has(> :only-child) { grid-template-columns: 1fr; }
+  .trail-actions form, .trail-actions form button, .trail-actions .trail-btn { width: 100%; justify-content: center; }
+  .trail-btn { min-height: 2.65rem; padding-inline: .8rem; border-radius: .75rem; font-size: .95rem; }
+  .btn-long { display: none; }
+
+  /* Stats: compact 2 x 2 */
+  .trail-stats { margin-top: -2.6rem; box-shadow: 0 10px 24px rgb(0 0 0 / 30%); }
+  .trail-stats > div { padding: .7rem .9rem; }
+  .trail-stats dt { font-size: .78rem; }
+  .trail-stats dd { margin-top: .1rem; font-size: 1.4rem; }
+
+  /* Profile: one tight card, notes hidden */
+  .trail-profile { gap: 0; margin-top: 1rem; border: 1px solid var(--line); border-radius: .9rem; overflow: hidden; }
+  .profile-card { padding: .95rem 1rem 1.05rem; border: 0; border-radius: 0; }
+  .profile-card + .profile-card { border-top: 1px solid var(--line); }
+  .profile-card h3 { font-size: 1.05rem; }
+  .profile-lead { margin-top: .2rem; font-size: .9rem; }
+  .profile-note { display: none; }
+  .effort-meter, .altitude-bar { margin-top: .9rem; }
+  .effort-track, .altitude-bar { height: .5rem; }
+  .effort-marker { width: 1.05rem; height: 1.05rem; border-width: 2px; }
+  .effort-labels, .altitude-labels { font-size: .75rem; }
+
+  /* Map */
+  .trail-page .trail-map-section { margin-block-start: 1.75rem; padding-block-start: 1.25rem; }
+  .trail-page .trail-map-heading { margin-block-end: .6rem; }
+  .trail-page .trail-map-heading h2 { font-size: 1.6rem; }
+  .trail-page .trail-map { height: 15rem; }
+  .trail-page .trail-map-status { font-size: .85rem; }
+
+  /* Weather: everything in one compact block */
+  .trail-page .trail-weather { margin-block-start: 1.75rem; padding: 1rem; }
+  .trail-page .trail-weather h2 { font-size: 1.45rem; white-space: nowrap; }
+  .trail-page .trail-weather-sub { display: none; }
+  .trail-page .trail-weather-head { flex-wrap: nowrap; align-items: center; gap: .75rem; }
+  .trail-page .trail-weather-date { width: auto; }
+  .trail-page .trail-weather-date label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .trail-page .trail-weather-date input { width: 9.6rem; min-width: 0; min-height: 2.5rem; padding: .3rem .6rem; font-size: .9rem; }
+  .trail-page .trail-weather-body { gap: .9rem; margin-top: .9rem; }
+  .trail-page .trail-weather-summary { flex-basis: 100%; gap: .75rem; }
+  .trail-page .trail-weather-icon { width: 2.8rem; }
+  .trail-page .trail-weather-desc { font-size: 1.3rem; }
+  .trail-page .trail-weather-note { font-size: .85rem; margin-top: 0; }
+  .trail-page .trail-weather-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem 0; width: 100%; }
+  .trail-page .trail-weather-stats > div { padding-inline: .7rem; border-inline-start: 1px solid #708167; }
+  .trail-page .trail-weather-stats > div:nth-child(3n + 1) { padding-inline-start: 0; border-inline-start: 0; }
+  .trail-page .trail-weather-stats dt { font-size: .75rem; }
+  .trail-page .trail-weather-stats dd { font-size: 1.15rem; }
+  .trail-page .trail-weather-source { margin-top: .8rem; font-size: .75rem; }
+}
+
+/* Difficulty badge (same look as the trail cards) */
+.trail-tags .featured-grade {
+  padding: .22rem .95rem; border-radius: 100vmax;
+  background: #d5dcc7; color: #24271d; font-weight: 750; line-height: 1.45;
+}
+.trail-tags .featured-grade[data-level="hard"] { background: #efa17b; }
+.trail-tags .featured-grade[data-level="moderate"] { background: #f0cb72; }
+.trail-tags .featured-grade[data-level="easy"] { background: #afcda2; }

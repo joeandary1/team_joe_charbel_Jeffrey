@@ -1,0 +1,40 @@
+/* "Explore all trails" page: reuses the homepage card design in a 3-column grid */
+.all-trails { min-height: 70vh; padding-block: clamp(2rem, 4.5vw, 4rem) 4rem; }
+.all-trails-heading { align-items: flex-end; padding-bottom: clamp(1.25rem, 2.3vw, 2rem); border-bottom: 1px solid #3a4a3b; }
+.all-trails-heading h1 { font-size: clamp(2.4rem, 4.6vw, 4rem); letter-spacing: -.055em; }
+.all-trails-heading h1 em { font-family: Baskervville, Georgia, serif; font-weight: 600; letter-spacing: -.045em; }
+.all-trails-heading p { margin-top: .4rem; color: var(--muted); font-size: clamp(1rem, 1.4vw, 1.2rem); }
+.all-trails-heading .search { width: min(26rem, 100%); }
+
+.all-trails-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.all-trails-grid .featured-visual { aspect-ratio: 1.9; min-block-size: 10.5rem; }
+.all-trails-grid .featured-caption h2 {
+  margin: .06rem 0 0;
+  font-size: clamp(1.25rem, 1.75vw, 1.6rem);
+  font-weight: 750;
+  letter-spacing: -.035em;
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+}
+.all-trails-grid .featured-stats dd { font-size: clamp(1rem, 1.35vw, 1.25rem); }
+
+@media (max-width: 67rem) { .all-trails-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 45rem) {
+  .all-trails-grid { grid-template-columns: minmax(0, 1fr); }
+  .all-trails-heading .search { width: 100%; }
+}
+
+/* Narrower cards: keep stat labels on one line and let the weather wrap instead of cutting off */
+.all-trails-grid .featured-stats { gap: .5rem; }
+.all-trails-grid .featured-stats > div + div { padding-inline-start: clamp(.5rem, 1vw, .9rem); }
+.all-trails-grid .featured-stats dt, .all-trails-grid .featured-stats dd { white-space: nowrap; }
+.all-trails-grid .featured-stats dt { font-size: clamp(.8rem, 1vw, .92rem); }
+.all-trails-grid .card-weather { padding-inline: .8rem; }
+.all-trails-grid .card-weather-icon { width: 2.3rem; padding-inline-end: .7rem; }
+.all-trails-grid .card-weather-text { padding-inline: .7rem; }
+.all-trails-grid .card-weather-text strong { white-space: normal; font-size: 1rem; }
+.all-trails-grid .card-weather-rain { padding-inline-start: .7rem; font-size: 1.05rem; }
+/* Keep stats at the top and the weather strip at the bottom when cards in a row differ in height */
+.all-trails-grid .featured-stats { flex: none; }
+.all-trails-grid .featured-stats dd { margin-top: .15rem; }
+.all-trails-grid .card-weather { margin-top: auto; }

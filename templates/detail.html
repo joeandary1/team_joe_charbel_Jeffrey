@@ -7,48 +7,112 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='vendor/maplibre/maplibre-gl.css') }}">
   {% endif %}
   <link rel="stylesheet" href="{{ url_for('static', filename='trail-map.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='trail-weather.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='trail-detail.css') }}">
 {% endblock %}
 
 {% block content %}
-  <article class="detail wrap">
-    <a class="back-link" href="{{ url_for('trails') }}"><span aria-hidden="true">←</span> All trails</a>
-    <div class="detail-layout">
-      {% if trail.image %}
-        <div class="detail-photo"><img src="{{ trail.image }}" alt="{{ trail.name }}"></div>
-      {% endif %}
-      <div class="detail-copy">
+{% set grade = trail.difficulty|default('Unrated', true) %}
+{% set photo_url = trail.image|default('') or (url_for('static', filename=trail.photo) if trail.photo else '') %}
+{% set start = trail.geometry[0][0] if trail.geometry and trail.geometry[0] else none %}
+{% set num = '{:,}' %}
+
+<article class="trail-page">
+  <header class="trail-hero{% if not photo_url %} no-photo{% endif %}">
+    {% if photo_url %}<img class="trail-hero-img" src="{{ photo_url }}" alt="" fetchpriority="high">{% endif %}
+    <div class="trail-hero-inner wrap">
+      <a class="trail-back" href="{{ url_for('trails') }}"><span aria-hidden="true">←</span> All trails</a>
+      <div class="trail-hero-copy">
+        <p class="trail-tags">
+          <span class="featured-grade" data-level="{{ grade|lower }}"><span class="sr-only">Difficulty </span>{{ grade }}</span>
+          <span>Route {{ trail.id }}</span>
+          <span aria-hidden="true">·</span>
+          <span>Lebanon</span>
+        </p>
         <h1 dir="auto">{{ trail.name }}</h1>
-        {% if trail.description %}<p class="description">{{ trail.description }}</p>{% endif %}
-
-        <dl class="description">
-          <dt>Distance</dt>
-          <dd>{{ (trail.distance_km ~ ' km') if trail.distance_km is number else 'Unavailable' }}</dd>
-          <dt>Elevation gain</dt>
-          <dd>{{ (trail.elevation_gain_m ~ ' m') if trail.elevation_gain_m is number else 'Unavailable' }}</dd>
-          <dt>Estimated duration</dt>
-          <dd>{{ trail.estimated_duration_display|default('Unavailable', true) }}</dd>
-          <dt>Difficulty</dt>
-          <dd>{{ trail.difficulty|default('Unavailable', true) }}</dd>
-        </dl>
-
-        {% if current_user %}
-          {% set saved_row = current_user.saved_trails|selectattr('trail_id', 'equalto', trail.id|string)|first %}
-          {% if saved_row %}
-            <form method="post" action="{{ url_for('saved_delete', saved_id=saved_row.id) }}">
-              <input type="hidden" name="next" value="trail">
-              <button type="submit" class="secondary">Remove from favorites</button>
-            </form>
+        <div class="trail-actions">
+          {% if current_user %}
+            {% set saved_row = current_user.saved_trails|selectattr('trail_id', 'equalto', trail.id|string)|first %}
+            {% if saved_row %}
+              <form method="post" action="{{ url_for('saved_delete', saved_id=saved_row.id) }}">
+                <input type="hidden" name="next" value="trail">
+                <button type="submit" class="trail-btn is-saved"><span aria-hidden="true">♥</span> <span>Saved<span class="btn-long"> · Remove</span></span></button>
+              </form>
+            {% else %}
+              <form method="post" action="{{ url_for('saved_add') }}">
+                <input type="hidden" name="trail_id" value="{{ trail.id }}">
+                <button type="submit" class="primary trail-btn"><span aria-hidden="true">♡</span> <span>Save<span class="btn-long"> to favorites</span></span></button>
+              </form>
+            {% endif %}
           {% else %}
-            <form method="post" action="{{ url_for('saved_add') }}">
-              <input type="hidden" name="trail_id" value="{{ trail.id }}">
-              <button type="submit" class="primary">Save to favorites</button>
-            </form>
+            <a class="primary trail-btn" href="{{ url_for('login') }}"><span aria-hidden="true">♡</span> Log in to save</a>
           {% endif %}
-        {% else %}
-          <p class="detail-login"><a href="{{ url_for('login') }}">Log in</a> to save this trail.</p>
-        {% endif %}
+          {% if start %}
+            <a class="trail-btn ghost" href="https://www.google.com/maps/dir/?api=1&amp;destination={{ start.lat }},{{ start.lon }}" target="_blank" rel="noopener noreferrer">
+              <span>Directions<span class="btn-long"> to the start</span><span class="sr-only"> (opens Google Maps in a new tab)</span></span><span aria-hidden="true">↗</span>
+            </a>
+          {% endif %}
+        </div>
       </div>
     </div>
+  </header>
+
+  <div class="wrap">
+    <dl class="trail-stats">
+      <div>
+        <dt>Distance</dt>
+        <dd>{% if trail.distance_km is number %}{{ trail.distance_km }}<small> km</small>{% else %}—{% endif %}</dd>
+      </div>
+      <div>
+        <dt>Elevation gain</dt>
+        <dd>{% if trail.elevation_gain_m is number %}{{ num.format(trail.elevation_gain_m) }}<small> m</small>{% else %}—{% endif %}</dd>
+      </div>
+      <div>
+        <dt>Estimated time</dt>
+        <dd>{{ trail.estimated_duration_display|default('—', true) }}</dd>
+      </div>
+      <div>
+        <dt>Highest point</dt>
+        <dd>{% if trail.highest_elevation_m is number %}{{ num.format(trail.highest_elevation_m) }}<small> m</small>{% else %}—{% endif %}</dd>
+      </div>
+    </dl>
+
+    <section class="trail-profile" aria-labelledby="trail-profile-title">
+      <h2 id="trail-profile-title" class="sr-only">Trail profile</h2>
+
+      {% if trail.effort_score is number %}
+        {% set effort_pos = [trail.effort_score / 30 * 100, 100]|min %}
+        <div class="profile-card">
+          <h3>How hard is it?</h3>
+          <p class="profile-lead">Rated <strong>{{ grade }}</strong> with an effort score of <strong>{{ '%.1f'|format(trail.effort_score) }}</strong>.</p>
+          <div class="effort-meter" role="img" aria-label="Effort score {{ '%.1f'|format(trail.effort_score) }} on a scale where under 8 is easy, 8 to 16 is moderate and over 16 is hard">
+            <div class="effort-track">
+              <span class="effort-zone easy"></span><span class="effort-zone moderate"></span><span class="effort-zone hard"></span>
+              <span class="effort-marker" style="--pos: {{ effort_pos }}%"></span>
+            </div>
+            <div class="effort-labels" aria-hidden="true"><span>Easy</span><span>Moderate</span><span>Hard</span></div>
+          </div>
+          <p class="profile-note">Effort combines distance with climbing: every 100 m of ascent counts like an extra kilometre.</p>
+        </div>
+      {% endif %}
+
+      {% if trail.lowest_elevation_m is number and trail.highest_elevation_m is number %}
+        {% set top = 3100 %}
+        <div class="profile-card">
+          <h3>Altitude</h3>
+          <p class="profile-lead">From <strong>{{ num.format(trail.lowest_elevation_m) }} m</strong> up to <strong>{{ num.format(trail.highest_elevation_m) }} m</strong> above sea level.</p>
+          <div class="altitude-bar" role="img" aria-label="Altitude range {{ trail.lowest_elevation_m }} to {{ trail.highest_elevation_m }} metres, compared with Lebanon's highest peak at 3,088 metres">
+            <span class="altitude-range" style="--from: {{ trail.lowest_elevation_m / top * 100 }}%; --to: {{ trail.highest_elevation_m / top * 100 }}%"></span>
+          </div>
+          <div class="altitude-labels" aria-hidden="true"><span>Sea level</span><span>Qurnat as Sawda · 3,088 m</span></div>
+          <p class="profile-note">Expect cooler air than on the coast: temperatures drop about 6 °C for every 1,000 m you climb.</p>
+        </div>
+      {% endif %}
+    </section>
+
+    {% if trail.geometry %}
+      {% include "_trail_weather.html" %}
+    {% endif %}
 
     <section class="trail-map-section" aria-labelledby="trail-map-heading">
       <div class="trail-map-heading">
@@ -69,7 +133,9 @@
         <p class="trail-map-status">Route coordinates are unavailable for this trail.</p>
       {% endif %}
     </section>
-  </article>
+
+  </div>
+</article>
 {% endblock %}
 
 {% block page_scripts %}
@@ -78,5 +144,7 @@
     <script src="{{ url_for('static', filename='vendor/maplibre/maplibre-gl.js') }}" defer></script>
     <script src="{{ url_for('static', filename='vendor/maplibre/leaflet-maplibre-gl.js') }}" defer></script>
     <script src="{{ url_for('static', filename='trail-map.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='weather-icons.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='trail-weather.js') }}" defer></script>
   {% endif %}
 {% endblock %}

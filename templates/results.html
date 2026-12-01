@@ -1,38 +1,56 @@
 {% extends "base.html" %}
 {% from "_search.html" import search_box %}
-{% from "_trail_card.html" import trail_card %}
 
-{% block title %}Trail search{% endblock %}
+{% block title %}All trails{% endblock %}
 {% block page_styles %}
-  {{ super() }}
-  <link rel="stylesheet" href="{{ url_for('static', filename='trail-cards.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='home-trails.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='card-weather.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='trail-results.css') }}">
 {% endblock %}
 {% block content %}
-  <section class="listing wrap">
-    <div class="listing-head">
+{# Each trail's photo comes from api_client.TRAIL_PHOTOS; cards use the smaller 960px versions. #}
+<section class="all-trails featured-trails" aria-labelledby="all-trails-title">
+  <div class="wrap">
+    <header class="featured-heading all-trails-heading">
       <div>
-        <h1>Trail search</h1>
-        <p class="listing-note">
-          {% if query %}Results for “{{ query }}”{% else %}Search for a trail by name.{% endif %}
-        </p>
+        <h1 id="all-trails-title">{% if query %}Results for <em>“{{ query }}”</em>{% else %}All <em>Hiking Trails</em>{% endif %}</h1>
+        <p>{{ trails|length }} {{ 'trail' if trails|length == 1 else 'trails' }} across Lebanon’s mountains.</p>
       </div>
       {{ search_box(query, 'results-query') }}
-    </div>
-
+    </header>
     {% if trails %}
-      <div class="cards trail-results">
+      <ul class="featured-grid all-trails-grid" role="list">
         {% for trail in trails %}
-          {{ trail_card(trail.id, trail.name, trail.image|default(''), trail=trail) }}
+          {% set grade = trail.difficulty|default('Unrated', true) %}
+          {% set photo_url = trail.image|default('') or (url_for('static', filename=trail.photo|replace('-2560', '-960')) if trail.photo else '') %}
+          <li>
+            <a class="featured-card" href="{{ url_for('trail_detail', trail_id=trail.id) }}">
+              <div class="featured-visual">
+                <img src="{{ photo_url }}" alt="" loading="lazy" decoding="async">
+                <span class="featured-grade" data-level="{{ grade|lower }}"><span class="sr-only">Difficulty </span>{{ grade }}</span>
+                <div class="featured-caption">
+                  <span class="featured-route">Route {{ trail.id }}</span>
+                  <h2 dir="auto">{{ trail.name }}</h2>
+                </div>
+              </div>
+              <dl class="featured-stats">
+                <div><dt>Distance</dt><dd>{% if trail.distance_km is number %}{{ trail.distance_km }} km{% else %}—{% endif %}</dd></div>
+                <div><dt>Elevation gain</dt><dd>{% if trail.elevation_gain_m is number %}{{ '{:,}'.format(trail.elevation_gain_m) }} m{% else %}—{% endif %}</dd></div>
+                <div><dt><abbr title="Estimated hiking time">Est. time</abbr></dt><dd>{{ trail.estimated_duration_display|default('—', true) }}</dd></div>
+              </dl>
+            </a>
+          </li>
         {% endfor %}
-      </div>
+      </ul>
     {% else %}
-      <p class="empty">
-        {% if query %}
-          No trails found. Try another name or <a href="{{ url_for('trails') }}">browse all trails</a>.
-        {% else %}
-          No trails are available yet.
-        {% endif %}
-      </p>
+      <p class="featured-empty">No trails found. Try another name or <a href="{{ url_for('trails') }}">browse all trails</a>.</p>
     {% endif %}
-  </section>
+  </div>
+</section>
+{% endblock %}
+{% block page_scripts %}
+  {% if trails %}
+    <script src="{{ url_for('static', filename='weather-icons.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='card-weather.js') }}" defer></script>
+  {% endif %}
 {% endblock %}

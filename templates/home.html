@@ -6,6 +6,7 @@
 {% block page_styles %}
   {{ super() }}
   <link rel="stylesheet" href="{{ url_for('static', filename='home-trails.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='card-weather.css') }}">
 {% endblock %}
 
 {% block content %}
@@ -259,5 +260,10 @@
 <script src="{{ url_for('static', filename='slideshow.js') }}"
         defer>
 </script>
+
+{% if trails %}
+<script src="{{ url_for('static', filename='weather-icons.js') }}" defer></script>
+<script src="{{ url_for('static', filename='card-weather.js') }}" defer></script>
+{% endif %}
 
 {% endblock %}

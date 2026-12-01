@@ -1,0 +1,35 @@
+{# Trail weather panel, included by detail.html.
+   Needs `trail` in the context; trail-weather.js (loaded in detail.html) fetches /api/weather/<trail_id>. #}
+<section class="trail-weather" aria-labelledby="trail-weather-title"
+         data-weather-url="{{ url_for('trail_weather', trail_id=trail.id) }}">
+  <div class="trail-weather-head">
+    <div>
+      <h2 id="trail-weather-title">Trail weather</h2>
+      <p class="trail-weather-sub">{{ trail.name }} · Route {{ trail.id }}</p>
+    </div>
+    <div class="trail-weather-date">
+      <label for="hike-date">Hiking date</label>
+      <input type="date" id="hike-date" name="date" required>
+    </div>
+  </div>
+
+  <div class="trail-weather-body" data-weather-body hidden>
+    <div class="trail-weather-summary">
+      <span class="trail-weather-icon" data-weather-icon aria-hidden="true"></span>
+      <div>
+        <p class="trail-weather-desc" data-weather-desc></p>
+        <p class="trail-weather-note">At the start of the trail</p>
+      </div>
+    </div>
+    <dl class="trail-weather-stats">
+      <div><dt>High</dt><dd data-weather-max></dd></div>
+      <div><dt>Low</dt><dd data-weather-min></dd></div>
+      <div><dt>Precipitation</dt><dd data-weather-rain></dd></div>
+      <div><dt>Sunrise</dt><dd data-weather-sunrise></dd></div>
+      <div><dt>Sunset</dt><dd data-weather-sunset></dd></div>
+    </dl>
+  </div>
+
+  <p class="trail-weather-status" data-weather-status role="status" aria-live="polite">Loading the forecast…</p>
+  <p class="trail-weather-source">Beirut time · Forecast by <a href="https://open-meteo.com/">Open-Meteo</a></p>
+</section>
