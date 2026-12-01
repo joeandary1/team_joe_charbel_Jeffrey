@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}My hikes{% endblock %}
+
+{% block content %}
+  {# hikes: HikeLog rows, newest first. Totals come from the hikes() route.
+     Classes for Person C to style: table-scroll, hikes-table, pts #}
+  <section class="listing wrap" aria-labelledby="hikes-title">
+    <div class="listing-head">
+      <div>
+        <h1 id="hikes-title">My hikes</h1>
+        <p class="listing-note">Your hike history and the points you earned.</p>
+      </div>
+      <a class="plain-link" href="{{ url_for('trails') }}">Find a trail <span aria-hidden="true">→</span></a>
+    </div>
+
+    <dl class="trail-stats">
+      <div><dt>Points balance</dt><dd>{{ current_user.points }}</dd></div>
+      <div><dt>Hikes</dt><dd>{{ total_hikes }}</dd></div>
+      <div><dt>Distance</dt><dd>{{ total_km }} km</dd></div>
+      <div><dt>Climb</dt><dd>{{ total_gain }} m</dd></div>
+    </dl>
+
+    {% if hikes %}
+      <div class="table-scroll">
+        <table class="hikes-table">
+          <caption class="sr-only">Hike history, newest first</caption>
+          <thead>
+            <tr>
+              <th scope="col">Date</th>
+              <th scope="col">Trail</th>
+              <th scope="col">Distance</th>
+              <th scope="col">Difficulty</th>
+              <th scope="col">How</th>
+              <th scope="col" class="pts">Points</th>
+              <th scope="col"><span class="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for h in hikes %}
+              <tr>
+                <td><time datetime="{{ h.hike_date.isoformat() }}">{{ h.hike_date.strftime('%d %b %Y') }}</time></td>
+                <td><a href="{{ url_for('trail_detail', trail_id=h.trail_id) }}" dir="auto">{{ h.trail_name }}</a></td>
+                <td>{{ h.km }} km</td>
+                <td><span class="difficulty {{ h.difficulty|lower }}">{{ h.difficulty }}</span></td>
+                <td>
+                  {% if h.status == 'verified' %}GPS verified
+                  {% elif h.status == 'self_reported' %}Self-reported
+                  {% else %}In progress{% endif %}
+                </td>
+                <td class="pts">+{{ h.points }}</td>
+                <td>
+                  <form method="post" action="{{ url_for('hike_delete', hike_id=h.id) }}">
+                    <button type="submit" class="text-button"
+                            aria-label="Delete the hike on {{ h.trail_name }}, {{ h.hike_date.strftime('%d %b %Y') }}">Delete</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="empty">No hikes yet. Open a trail and choose “I hiked this trail” to log your first one.</p>
+    {% endif %}
+  </section>
+{% endblock %}

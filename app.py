@@ -15,7 +15,7 @@ from flask import (Flask, render_template, request, redirect, url_for,
 from werkzeug.security import generate_password_hash, check_password_hash
 
 from models import (db, User, SavedTrail, HikeLog, RestaurantReview,
-                    Reward, Redemption)
+                    Reward, Redemption, now)
 import points as points_rules
 from seed_rewards import seed_if_empty
 import api_client
@@ -516,6 +516,96 @@ def delete_restaurant_review(review_id):
     return {
         "message": "Review deleted successfully."
     }, 200
+
+
+# ---------- hikes & points -----------------------------------------
+def paid_hikes_on(user_id, day):
+    """How many of this member's hikes on `day` already earned points."""
+    return HikeLog.query.filter(HikeLog.user_id == user_id,
+                                HikeLog.hike_date == day,
+                                HikeLog.points > 0).count()
+
+
+def has_logged_before(user_id, trail_id):
+    """True if this member already logged this trail (any finished hike)."""
+    return HikeLog.query.filter(HikeLog.user_id == user_id,
+                                HikeLog.trail_id == trail_id,
+                                HikeLog.status != HikeLog.IN_PROGRESS).first() is not None
+
+
+@app.route("/trails/<trail_id>/complete", methods=["POST"])
+@login_required
+def hike_manual(trail_id):
+    """Manual (self-reported) hike: earns 50% of the trail's points."""
+    trail = api_client.get_catalog_trail(trail_id) if trail_id.isdigit() else None
+    if not trail:
+        abort(404)
+
+    user = db.session.get(User, session["user_id"])
+    today = now().date()
+    km = trail.get("distance_km") or 0
+    gain = trail.get("elevation_gain_m") or 0
+    difficulty = trail.get("difficulty") or "Easy"
+
+    # check the fair-use rules BEFORE adding the new hike
+    is_repeat = has_logged_before(user.id, trail_id)
+    paid_today = paid_hikes_on(user.id, today)
+
+    full = points_rules.calculate_points(difficulty, km, gain)
+    earned = points_rules.award_points(full, verified=False,
+                                       is_repeat=is_repeat,
+                                       paid_hikes_today=paid_today)
+
+    db.session.add(HikeLog(
+        user_id=user.id, trail_id=trail_id, trail_name=trail["name"],
+        status=HikeLog.SELF_REPORTED, hike_date=today,
+        km=km, gain_m=gain, difficulty=difficulty,
+        est_hours=trail.get("estimated_duration_hours") or 0,
+        points=earned))
+    user.points += earned
+    db.session.commit()
+
+    if earned == 0:
+        flash("Hike logged. No points: you already earned points on 2 hikes today.")
+    elif is_repeat:
+        flash(f"Hike logged: +{earned} points (repeat trail, 25% of the self-reported points).")
+    else:
+        flash(f"Hike logged: +{earned} points (self-reported hikes earn 50%).")
+    return redirect(url_for("hikes"))
+
+
+
+@app.route("/hikes")
+@login_required
+def hikes():
+    """The member's hike history, newest first, with a few totals."""
+    rows = HikeLog.query.filter_by(user_id=session["user_id"]) \
+        .order_by(HikeLog.created_at.desc()).all()
+    done = [h for h in rows if h.status != HikeLog.IN_PROGRESS]
+    return render_template("hikes.html",
+                           hikes=rows,
+                           total_hikes=len(done),
+                           total_km=round(sum(h.km for h in done), 1),
+                           total_gain=int(sum(h.gain_m for h in done)))
+
+@app.route("/hikes/<int:hike_id>/delete", methods=["POST"])
+@login_required
+def hike_delete(hike_id):
+    """Delete one of my hikes and take back the points it earned."""
+    hike = get_own_or_403(HikeLog, hike_id)
+    user = db.session.get(User, session["user_id"])
+    user.points = max(user.points - hike.points, 0)
+    db.session.delete(hike)
+    db.session.commit()
+    flash(f"Hike deleted. {hike.points} points were removed from your balance.")
+    return redirect(url_for("hikes"))
+
+
+
+
+
+
+
 
 
 # ==========================================================

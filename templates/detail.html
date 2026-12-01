@@ -44,6 +44,9 @@
                 <button type="submit" class="primary trail-btn"><span aria-hidden="true">♡</span> <span>Save<span class="btn-long"> to favorites</span></span></button>
               </form>
             {% endif %}
+            <form method="post" action="{{ url_for('hike_manual', trail_id=trail.id) }}">
+              <button type="submit" class="trail-btn ghost"><span aria-hidden="true">✓</span> <span>I hiked<span class="btn-long"> this trail</span></span></button>
+            </form>
           {% else %}
             <a class="primary trail-btn" href="{{ url_for('login') }}"><span aria-hidden="true">♡</span> Log in to save</a>
           {% endif %}
