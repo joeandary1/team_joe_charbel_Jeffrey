@@ -637,6 +637,162 @@ def has_logged_before(user_id, trail_id):
                                 HikeLog.status != HikeLog.IN_PROGRESS).first() is not None
 
 
+# GPS check-in rules 
+CHECKIN_RADIUS_M = 300        # must be within 300 m of a trail end
+MAX_ACCURACY_M = 200          # GPS reading must be accurate to 200 m or better
+MIN_TIME_SHARE = 0.5          # finish after at least half the estimated time
+
+
+def trail_ends(trail):
+    """The first and last points of the trail's geometry, as (lat, lon)."""
+    segments = [s for s in trail.get("geometry", []) if s]
+    if not segments:
+        return []
+    first, last = segments[0][0], segments[-1][-1] # 0 0 is the start and -1 -1 is the end of the last segment
+    return [(first["lat"], first["lon"]), (last["lat"], last["lon"])]
+
+
+def metres_to_nearest_end(trail, lat, lon):
+    """Distance in metres from (lat, lon) to the closest trail end."""
+    ends = trail_ends(trail)
+    if not ends:
+        return None
+    return min(api_client.haversine(lat, lon, e_lat, e_lon) * 1000
+               for e_lat, e_lon in ends)
+
+
+def read_position(form):
+    """Read lat, lon and accuracy sent by the browser. Returns (lat, lon, accuracy)
+    or None if anything is missing, not a number, or impossible."""
+    try:
+        lat = float(form.get("lat", ""))
+        lon = float(form.get("lon", ""))
+        accuracy = float(form.get("accuracy", ""))
+    except ValueError:
+        return None
+    if not (-90 <= lat <= 90 and -180 <= lon <= 180 and accuracy >= 0):
+        return None
+    return lat, lon, accuracy
+
+@app.route("/trails/<trail_id>/checkin/start", methods=["POST"])
+@login_required
+def checkin_start(trail_id):
+    """GPS start check-in: begins a hike if the member is at a trail end."""
+    trail = api_client.get_catalog_trail(trail_id) if trail_id.isdigit() else None
+    if not trail:
+        abort(404)
+    back = redirect(url_for("trail_detail", trail_id=trail_id))
+
+    # only one hike in progress at a time
+    open_hike = HikeLog.query.filter_by(user_id=session["user_id"],
+                                        status=HikeLog.IN_PROGRESS).first()
+    if open_hike:
+        flash(f"You already have a hike in progress on {open_hike.trail_name}. "
+              "Finish it, or delete it from My hikes, first.")
+        return back
+
+    position = read_position(request.form)
+    if position is None:
+        flash("We couldn't read your location. Allow location access and try again.")
+        return back
+    lat, lon, accuracy = position
+
+    if accuracy > MAX_ACCURACY_M:
+        flash(f"Your GPS is only accurate to {int(accuracy)} m. "
+              f"Wait for a better signal ({MAX_ACCURACY_M} m or better) and try again.")
+        return back
+
+    distance = metres_to_nearest_end(trail, lat, lon)
+    if distance is None or distance > CHECKIN_RADIUS_M:
+        message = f"You must be within {CHECKIN_RADIUS_M} m of the start or end of the trail."
+        if distance is not None:
+            message += f" You are about {distance / 1000:.1f} km away."
+        flash(message)
+        return back
+
+    started = now()
+    db.session.add(HikeLog(
+        user_id=session["user_id"], trail_id=trail_id, trail_name=trail["name"],
+        status=HikeLog.IN_PROGRESS, hike_date=started.date(),
+        started_at=started, start_lat=lat, start_lon=lon,
+        km=trail.get("distance_km") or 0, gain_m=trail.get("elevation_gain_m") or 0,
+        difficulty=trail.get("difficulty") or "Easy",
+        est_hours=trail.get("estimated_duration_hours") or 0,
+        points=0))
+    db.session.commit()
+    flash("Hike started! Check in again at an end of the trail to earn full points.")
+    return back
+
+@app.route("/hikes/<int:hike_id>/checkin/finish", methods=["POST"])
+@login_required
+def checkin_finish(hike_id):
+    """GPS finish check-in: completes a hike started with checkin_start."""
+    hike = get_own_or_403(HikeLog, hike_id)
+    back = redirect(url_for("trail_detail", trail_id=hike.trail_id))
+    if hike.status != HikeLog.IN_PROGRESS:
+        flash("This hike is already finished.")
+        return back
+    trail = api_client.get_catalog_trail(hike.trail_id)
+    if not trail:
+        abort(404)
+
+    position = read_position(request.form)
+    if position is None:
+        flash("We couldn't read your location. Allow location access and try again.")
+        return back
+    lat, lon, accuracy = position
+
+    if accuracy > MAX_ACCURACY_M:
+        flash(f"Your GPS is only accurate to {int(accuracy)} m. "
+              f"Wait for a better signal ({MAX_ACCURACY_M} m or better) and try again.")
+        return back
+
+    distance = metres_to_nearest_end(trail, lat, lon)
+    if distance is None or distance > CHECKIN_RADIUS_M:
+        message = f"To finish, you must be within {CHECKIN_RADIUS_M} m of the start or end of the trail."
+        if distance is not None:
+            message += f" You are about {distance / 1000:.1f} km away."
+        flash(message)
+        return back
+
+    finished = now()
+    elapsed_h = (finished - hike.started_at).total_seconds() / 3600
+    needed_h = hike.est_hours * MIN_TIME_SHARE
+    if elapsed_h < needed_h:
+        wait_min = math.ceil((needed_h - elapsed_h) * 60)
+        flash(f"Too soon to finish: this trail takes about {hike.est_hours:g} h, "
+              f"so at least {needed_h:g} h must pass. Try again in {wait_min} min.")
+        return back
+
+    # fair-use rules, counted on the day the hike is finished
+    today = finished.date()
+    is_repeat = has_logged_before(session["user_id"], hike.trail_id)
+    paid_today = paid_hikes_on(session["user_id"], today)
+    full = points_rules.calculate_points(hike.difficulty, hike.km, hike.gain_m)
+    earned = points_rules.award_points(full, verified=True,
+                                       is_repeat=is_repeat,
+                                       paid_hikes_today=paid_today)
+
+    user = db.session.get(User, session["user_id"])
+    hike.status = HikeLog.VERIFIED
+    hike.finished_at = finished
+    hike.finish_lat, hike.finish_lon = lat, lon
+    hike.hike_date = today
+    hike.points = earned
+    user.points += earned
+    db.session.commit()
+
+    if earned == 0:
+        flash("Hike verified! No points: you already earned points on 2 hikes today.")
+    elif is_repeat:
+        flash(f"Hike verified: +{earned} points (repeat trail, 25%).")
+    else:
+        flash(f"Hike verified: +{earned} points, the full amount!")
+    return redirect(url_for("hikes"))
+
+
+
+
 @app.route("/trails/<trail_id>/complete", methods=["POST"])
 @login_required
 def hike_manual(trail_id):

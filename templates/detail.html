@@ -47,6 +47,23 @@
             <form method="post" action="{{ url_for('hike_manual', trail_id=trail.id) }}">
               <button type="submit" class="trail-btn ghost"><span aria-hidden="true">✓</span> <span>I hiked<span class="btn-long"> this trail</span></span></button>
             </form>
+               {% if start %}
+              {% set open_hike = current_user.hikes|selectattr('status', 'equalto', 'in_progress')|first %}
+              {% if open_hike and open_hike.trail_id == trail.id|string %}
+                <form class="gps-checkin" method="post" action="{{ url_for('checkin_finish', hike_id=open_hike.id) }}">
+                  <input type="hidden" name="lat"><input type="hidden" name="lon"><input type="hidden" name="accuracy">
+                  <button type="submit" class="primary trail-btn"><span aria-hidden="true">⚑</span> <span>Finish hike<span class="btn-long"> (GPS)</span></span></button>
+                </form>
+              {% elif open_hike %}
+                <p class="gps-note">Hike in progress on <a href="{{ url_for('trail_detail', trail_id=open_hike.trail_id) }}">{{ open_hike.trail_name }}</a>.</p>
+              {% else %}
+                <form class="gps-checkin" method="post" action="{{ url_for('checkin_start', trail_id=trail.id) }}">
+                  <input type="hidden" name="lat"><input type="hidden" name="lon"><input type="hidden" name="accuracy">
+                  <button type="submit" class="trail-btn ghost"><span aria-hidden="true">◎</span> <span>Start hike<span class="btn-long"> (GPS)</span></span></button>
+                </form>
+              {% endif %}
+              <p class="gps-status" role="status" aria-live="polite"></p>
+            {% endif %}
           {% else %}
             <a class="primary trail-btn" href="{{ url_for('login') }}"><span aria-hidden="true">♡</span> Log in to save</a>
           {% endif %}
@@ -155,5 +172,6 @@
     <script src="{{ url_for('static', filename='trail-map.js') }}" defer></script>
     <script src="{{ url_for('static', filename='weather-icons.js') }}" defer></script>
     <script src="{{ url_for('static', filename='trail-weather.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='gps-checkin.js') }}" defer></script>
   {% endif %}
 {% endblock %}
