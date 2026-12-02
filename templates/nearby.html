@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block title %}Nearby restaurants · {{ trail.name }}{% endblock %}
+{% block page_styles %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/leaflet.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/maplibre/maplibre-gl.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='trail-detail.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='trail-restaurants.css') }}">
+{% endblock %}
+
+{% block content %}
+{% set grade = trail.difficulty|default('Unrated', true) %}
+{% set photo_url = trail.image|default('') or (url_for('static', filename=trail.photo) if trail.photo else '') %}
+
+<div class="trail-page nearby-page">
+  <header class="trail-hero is-compact{% if not photo_url %} no-photo{% endif %}">
+    {% if photo_url %}<img class="trail-hero-img" src="{{ photo_url }}" alt="" fetchpriority="high">{% endif %}
+    <div class="trail-hero-inner wrap">
+      <a class="trail-back" href="{{ url_for('trail_detail', trail_id=trail.id) }}"><span aria-hidden="true">←</span> Back to trail</a>
+      <div class="trail-hero-copy">
+        <p class="trail-tags">
+          <span class="featured-grade" data-level="{{ grade|lower }}"><span class="sr-only">Difficulty </span>{{ grade }}</span>
+          <span>Route {{ trail.id }}</span>
+          <span aria-hidden="true">·</span>
+          <span>Lebanon</span>
+        </p>
+        <p class="nearby-trail-name" dir="auto">{{ trail.name }}</p>
+        <ul class="nearby-facts" role="list">
+          {% if trail.distance_km is number %}<li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 18c3 0 3-4 6-4s3 4 6 4M7 7h.01M17 7a3 3 0 1 0-6 0c0 2 3 5 3 5s3-3 3-5z"/></svg>{{ trail.distance_km }} km</li>{% endif %}
+          {% if trail.elevation_gain_m is number %}<li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 19 6-10 4 6 3-4 5 8z"/></svg>{{ '{:,}'.format(trail.elevation_gain_m) }} m ascent</li>{% endif %}
+          {% if trail.estimated_duration_display %}<li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>{{ trail.estimated_duration_display }}</li>{% endif %}
+        </ul>
+      </div>
+    </div>
+  </header>
+
+  <nav class="nearby-tabs wrap" aria-label="Trail sections">
+    <a href="{{ url_for('trail_detail', trail_id=trail.id) }}">Trail overview</a>
+    <a href="{{ url_for('trail_nearby', trail_id=trail.id) }}" aria-current="page">Nearby restaurants</a>
+  </nav>
+
+  <div class="wrap">
+    {% include "_trail_restaurants.html" %}
+  </div>
+  <script type="application/json" id="trail-geometry">{{ trail.geometry|tojson }}</script>
+</div>
+{% endblock %}
+
+{% block page_scripts %}
+  {% if current_user %}
+    <script src="{{ url_for('static', filename='vendor/leaflet/leaflet.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='vendor/maplibre/maplibre-gl.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='vendor/maplibre/leaflet-maplibre-gl.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='trail-restaurants.js') }}" defer></script>
+  {% endif %}
+{% endblock %}

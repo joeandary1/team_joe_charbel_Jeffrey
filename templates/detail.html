@@ -55,6 +55,12 @@
               <span>Directions<span class="btn-long"> to the start</span><span class="sr-only"> (opens Google Maps in a new tab)</span></span><span aria-hidden="true">↗</span>
             </a>
           {% endif %}
+          {% if trail.geometry %}
+            <a class="trail-btn ghost" href="{{ url_for('trail_nearby', trail_id=trail.id) }}">
+              <svg class="trail-btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10M17 3c-1.7 1.2-2.5 3.4-2.5 6.5V14H17v7"/></svg>
+              <span><span class="btn-long">Nearby restaurants</span><span class="btn-short">Restaurants</span></span>
+            </a>
+          {% endif %}
         </div>
       </div>
     </div>

@@ -1140,6 +1140,8 @@ def get_nearby_restaurants(lat, lon, radius=1500):
                         or "Unnamed Restaurant"
                     ),
 
+                    "name_ar": tags.get("name:ar"),
+
                     "type": tags.get("amenity"),
                     "cuisine": tags.get("cuisine"),
 

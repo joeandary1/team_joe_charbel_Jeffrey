@@ -6,6 +6,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='home-trails.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='card-weather.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='trail-results.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='trail-filters.css') }}">
 {% endblock %}
 {% block content %}
 {# Each trail's photo comes from api_client.TRAIL_PHOTOS; cards use the smaller 960px versions. #}
@@ -18,12 +19,59 @@
       </div>
       {{ search_box(query, 'results-query') }}
     </header>
+
+    {% if trails and current_user %}
+      {% set km_value = filters.max_km if filters.max_km else limits.max_km %}
+      {% set h_value = filters.max_hours if filters.max_hours else limits.max_hours %}
+      <form class="trail-filter" action="{{ url_for('trails') }}" method="get" data-trail-filter
+            data-max-km="{{ limits.max_km }}" data-max-hours="{{ limits.max_hours }}" aria-labelledby="tf-title">
+        {% if query %}<input type="hidden" name="q" value="{{ query }}">{% endif %}
+        <div class="tf-head">
+          <div>
+            <h2 id="tf-title" class="tf-title">Find a hike that fits you</h2>
+            <p class="tf-count" data-tf-count role="status" aria-live="polite">Showing {{ matching|length }} of {{ trails|length }} trails</p>
+          </div>
+          <a class="tf-clear" data-tf-clear href="{{ url_for('trails', q=query) if query else url_for('trails') }}"{% if not filtering %} hidden{% endif %}>Clear filters</a>
+        </div>
+        <div class="tf-grid">
+          <fieldset class="tf-group">
+            <legend>Difficulty</legend>
+            <div class="tf-pills">
+              {% for level in ('Easy', 'Moderate', 'Hard') %}
+                {% set none_yet = difficulty_counts[level] == 0 and level not in filters.difficulty %}
+                <label class="tf-pill" data-level="{{ level|lower }}"{% if none_yet %} title="No {{ level|lower }} trails yet"{% endif %}>
+                  <input type="checkbox" name="difficulty" value="{{ level }}"{% if level in filters.difficulty %} checked{% endif %}{% if none_yet %} disabled{% endif %}>
+                  <span>{{ level }} <small>{{ difficulty_counts[level] }}</small></span>
+                </label>
+              {% endfor %}
+            </div>
+          </fieldset>
+          <div class="tf-group">
+            <div class="tf-label"><label for="tf-km">Maximum distance</label><output for="tf-km" data-tf-out="km">{{ 'Any' if km_value >= limits.max_km else ('%g'|format(km_value)) ~ ' km' }}</output></div>
+            <input type="range" id="tf-km" name="max_km" min="5" max="{{ limits.max_km }}" step="1" value="{{ '%g'|format(km_value) }}" data-tf-range="km">
+            <div class="tf-scale" aria-hidden="true"><span>5 km</span><span>Any</span></div>
+          </div>
+          <div class="tf-group">
+            <div class="tf-label"><label for="tf-hours">Maximum time</label><output for="tf-hours" data-tf-out="hours">{{ 'Any' if h_value >= limits.max_hours else ('%g'|format(h_value)) ~ ' h' }}</output></div>
+            <input type="range" id="tf-hours" name="max_hours" min="1" max="{{ limits.max_hours }}" step="0.5" value="{{ '%g'|format(h_value) }}" data-tf-range="hours">
+            <div class="tf-scale" aria-hidden="true"><span>1 h</span><span>Any</span></div>
+          </div>
+        </div>
+        <noscript><button type="submit" class="tf-apply">Apply filters</button></noscript>
+      </form>
+    {% elif trails %}
+      <p class="tf-guest">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+        <span><a href="{{ url_for('login') }}">Log in</a> to filter trails by distance, time and difficulty.</span>
+      </p>
+    {% endif %}
+
     {% if trails %}
-      <ul class="featured-grid all-trails-grid" role="list">
+      <ul class="featured-grid all-trails-grid" role="list" data-tf-list>
         {% for trail in trails %}
           {% set grade = trail.difficulty|default('Unrated', true) %}
           {% set photo_url = trail.image|default('') or (url_for('static', filename=trail.photo|replace('-2560', '-960')) if trail.photo else '') %}
-          <li>
+          <li data-km="{{ trail.distance_km }}" data-hours="{{ trail.estimated_duration_hours }}" data-level="{{ grade }}"{% if trail.id not in matching %} hidden{% endif %}>
             <a class="featured-card" href="{{ url_for('trail_detail', trail_id=trail.id) }}">
               <div class="featured-visual">
                 <img src="{{ photo_url }}" alt="" loading="lazy" decoding="async">
@@ -42,6 +90,10 @@
           </li>
         {% endfor %}
       </ul>
+      <div class="tf-empty" data-tf-empty{% if matching %} hidden{% endif %}>
+        <p class="tf-empty-title">No trails match these filters.</p>
+        <p>Try a longer distance or time, choose another difficulty, or <a href="{{ url_for('trails', q=query) if query else url_for('trails') }}" data-tf-clear-link>clear the filters</a>.</p>
+      </div>
     {% else %}
       <p class="featured-empty">No trails found. Try another name or <a href="{{ url_for('trails') }}">browse all trails</a>.</p>
     {% endif %}
@@ -52,5 +104,6 @@
   {% if trails %}
     <script src="{{ url_for('static', filename='weather-icons.js') }}" defer></script>
     <script src="{{ url_for('static', filename='card-weather.js') }}" defer></script>
+    {% if current_user %}<script src="{{ url_for('static', filename='trail-filters.js') }}" defer></script>{% endif %}
   {% endif %}
 {% endblock %}

@@ -1,0 +1,940 @@
+/* ==================================================================
+   Nearby restaurants (trail detail page)
+   Layout: list + mini map on the left, the selected place on the right.
+   ================================================================== */
+
+.eat {
+    --eat-panel: #232c24;
+    --eat-panel-line: #3c483b;
+    --eat-active: #3a4538;
+    --eat-star: var(--primary);
+    --eat-star-off: #56614f;
+    --eat-kicker: #f2c79a;
+
+    margin-block-start: clamp(2.5rem, 5vw, 4.5rem);
+    padding-block-start: clamp(1.75rem, 3.5vw, 3rem);
+    border-block-start: 1px solid var(--line);
+    scroll-margin-top: 1rem;
+}
+
+.eat [hidden] {
+    display: none !important;
+}
+
+.eat-icon {
+    width: 1.1em;
+    height: 1.1em;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* ---------- Heading and search radius ---------- */
+
+.eat-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem 2rem;
+    margin-block-end: clamp(1.25rem, 2.5vw, 2rem);
+}
+
+.eat-head h2 {
+    font-size: clamp(2.3rem, 4.6vw, 4rem);
+    letter-spacing: -.05em;
+    line-height: 1.05;
+}
+
+.eat-sub {
+    margin-top: .4rem;
+    color: var(--muted);
+    font-size: clamp(1rem, 1.4vw, 1.2rem);
+}
+
+.eat-radius {
+    display: flex;
+    align-items: center;
+    gap: .9rem;
+    color: var(--muted);
+    font-weight: 650;
+}
+
+.eat-radius select {
+    min-height: 2.9rem;
+    min-width: 6.5rem;
+    padding: .4rem 2.4rem .4rem 1rem;
+    border: 1px solid #6d7c69;
+    border-radius: .7rem;
+    background: var(--eat-panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c0c6b2' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E") no-repeat right .7rem center / 1rem;
+    color: var(--ink);
+    font: inherit;
+    font-weight: 700;
+    appearance: none;
+    cursor: pointer;
+}
+
+/* ---------- Status messages ---------- */
+
+.eat-status {
+    padding: 1.1rem 1.25rem;
+    border: 1px dashed var(--line);
+    border-radius: var(--radius);
+    color: var(--muted);
+}
+
+.eat-status.is-loading::before {
+    content: "";
+    display: inline-block;
+    width: .9rem;
+    height: .9rem;
+    margin-inline-end: .6rem;
+    vertical-align: -.1rem;
+    border: 2px solid var(--line);
+    border-top-color: var(--primary);
+    border-radius: 50%;
+    animation: eat-spin .8s linear infinite;
+}
+
+.eat-status.is-error {
+    border-style: solid;
+    border-color: var(--error);
+    color: var(--error);
+}
+
+@keyframes eat-spin {
+    to { transform: rotate(1turn); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .eat-status.is-loading::before { animation: none; }
+}
+
+.eat-retry {
+    margin-inline-start: .25rem;
+    padding: .2rem .7rem;
+    border: 1px solid currentColor;
+    border-radius: .5rem;
+    background: none;
+    color: inherit;
+    font-weight: 650;
+}
+
+/* ---------- Two-panel layout ---------- */
+
+.eat-layout {
+    display: grid;
+    grid-template-columns: minmax(18rem, .62fr) minmax(0, 1fr);
+    align-items: start;
+    gap: clamp(1rem, 2vw, 2rem);
+}
+
+.eat-places,
+.eat-detail {
+    border: 1px solid var(--eat-panel-line);
+    border-radius: clamp(1rem, 1.6vw, 1.4rem);
+    background: var(--eat-panel);
+}
+
+/* ---------- Left panel: map and list ---------- */
+
+.eat-places {
+    overflow: hidden;
+}
+
+.eat-places-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.1rem 1.4rem;
+    border-bottom: 1px solid var(--eat-panel-line);
+}
+
+.eat-places-head h3 {
+    margin: 0;
+    font-size: 1.3rem;
+    letter-spacing: -.02em;
+}
+
+.eat-places-head span {
+    color: var(--muted);
+}
+
+.eat-map-wrap {
+    position: relative;
+    height: clamp(13rem, 22vw, 16rem);
+    border-bottom: 1px solid var(--eat-panel-line);
+    background: #3a4837;
+}
+
+.eat-map {
+    position: absolute;
+    inset: 0;
+    background:
+        repeating-radial-gradient(circle at 30% 40%, transparent 0 18px, rgb(255 255 255 / 4%) 19px 20px),
+        #3a4837;
+}
+
+.eat-map .leaflet-control-zoom a {
+    width: 2rem;
+    height: 2rem;
+    line-height: 2rem;
+    background: #263126;
+    color: var(--ink);
+    border-color: var(--eat-panel-line);
+}
+
+.eat-map-legend,
+.eat-map-credit {
+    position: absolute;
+    bottom: 0;
+    z-index: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .2rem .55rem;
+    background: rgb(29 36 30 / 88%);
+    color: var(--ink);
+    font-size: .8rem;
+}
+
+.eat-map-legend { left: 0; border-top-right-radius: .4rem; }
+.eat-map-credit { right: 0; border-top-left-radius: .4rem; text-decoration: none; }
+
+.eat-map-dot {
+    width: .55rem;
+    height: .55rem;
+    border-radius: 50%;
+    background: #afcda2;
+}
+
+/* Map pins */
+.eat-pin span {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border: 2px solid var(--ink);
+    border-radius: 50%;
+    background: #232c24;
+    color: var(--ink);
+    font: 750 .85rem/1 var(--font, inherit);
+    box-shadow: 0 2px 6px rgb(0 0 0 / 40%);
+    transition: transform .15s;
+}
+
+.eat-pin:hover span { transform: scale(1.1); }
+
+.eat-pin.is-active span {
+    border-color: #fff4e4;
+    background: var(--primary);
+    color: var(--on-primary);
+    transform: scale(1.18);
+}
+
+.eat-pin-trailhead span {
+    display: block;
+    width: 18px;
+    height: 18px;
+    border: 3px solid #fff9e8;
+    border-radius: 50%;
+    background: #6f8f62;
+    box-shadow: 0 0 0 3px rgb(0 0 0 / 35%);
+}
+
+/* List of places */
+.eat-list {
+    max-height: 34rem;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+    scrollbar-color: var(--eat-panel-line) transparent;
+}
+
+.eat-list li + li {
+    border-top: 1px solid var(--eat-panel-line);
+}
+
+.eat-item {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    width: 100%;
+    min-height: 5.5rem;
+    padding: .9rem 1.4rem;
+    border: 0;
+    border-inline-start: 4px solid transparent;
+    background: none;
+    color: var(--ink);
+    text-align: start;
+    font: inherit;
+    cursor: pointer;
+}
+
+.eat-item:hover {
+    background: rgb(255 255 255 / 3%);
+}
+
+.eat-item[aria-pressed="true"] {
+    border-inline-start-color: var(--primary);
+    background: var(--eat-active);
+}
+
+.eat-item:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: -3px;
+}
+
+.eat-num {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 2.1rem;
+    height: 2.1rem;
+    border: 1.5px solid var(--muted);
+    border-radius: 50%;
+    font-weight: 750;
+    font-size: .95rem;
+}
+
+.eat-item[aria-pressed="true"] .eat-num {
+    border-color: var(--primary);
+    background: var(--primary);
+    color: var(--on-primary);
+}
+
+.eat-item-text {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    gap: .1rem;
+}
+
+.eat-item-name {
+    text-align: left;          /* Arabic names line up with the others, as in the design */
+    font-size: 1.15rem;
+    font-weight: 750;
+    letter-spacing: -.015em;
+    overflow-wrap: anywhere;
+}
+
+.eat-item-dist {
+    color: var(--muted);
+    font-size: .95rem;
+}
+
+.eat-item-rating {
+    display: inline-flex;
+    align-items: center;
+    gap: .25rem;
+    font-weight: 750;
+    font-size: 1.1rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.eat-item-rating.is-none {
+    color: var(--muted);
+    font-size: .95rem;
+    font-weight: 500;
+}
+
+.eat-star {
+    color: var(--eat-star);
+}
+
+/* ---------- Right panel: the selected place ---------- */
+
+.eat-detail {
+    padding: clamp(1.25rem, 2.6vw, 2.25rem) clamp(1.25rem, 2.8vw, 2.75rem);
+    outline: none;
+}
+
+.eat-detail-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem 1rem;
+}
+
+.eat-kind {
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+    color: var(--eat-kicker);
+    font-weight: 700;
+}
+
+.eat-cuisine {
+    color: var(--muted);
+    font-weight: 500;
+}
+
+.eat-open-map {
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+    font-weight: 650;
+}
+
+.eat-open-map .eat-icon { color: var(--muted); }
+
+.eat-detail-name {
+    margin: .35rem 0 0;
+    text-align: left;
+    font-size: clamp(2rem, 3.8vw, 3.2rem);
+    letter-spacing: -.045em;
+    line-height: 1.08;
+    overflow-wrap: anywhere;
+}
+
+.eat-detail-alt {
+    margin-top: .35rem;
+    color: var(--muted);
+    font-size: clamp(1.2rem, 2vw, 1.6rem);
+    text-align: left;
+}
+
+.eat-detail-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem 1.6rem;
+    margin-top: 1rem;
+    color: var(--muted);
+    font-size: 1.05rem;
+}
+
+.eat-detail-meta > * {
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+}
+
+.eat-detail-meta a {
+    color: var(--muted);
+}
+
+/* Rating box */
+.eat-score-box {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem 1.5rem;
+    margin-top: 1.5rem;
+    padding: 1.1rem 1.4rem;
+    border: 1px solid #56634f;
+    border-radius: 1rem;
+    background: #1d251f;
+}
+
+.eat-score {
+    display: flex;
+    align-items: center;
+    gap: .9rem;
+}
+
+.eat-score-value {
+    font-size: clamp(2.6rem, 4.5vw, 3.6rem);
+    font-weight: 750;
+    letter-spacing: -.05em;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+}
+
+.eat-score-count {
+    display: block;
+    margin-top: .2rem;
+    color: var(--muted);
+    font-size: 1.05rem;
+}
+
+/* Stars filled to the rating with a gradient behind the text */
+.eat-stars {
+    --fill: calc(var(--rating) / 5 * 100%);
+    display: inline-block;
+    letter-spacing: .06em;
+    line-height: 1;
+    background: linear-gradient(90deg, var(--eat-star) var(--fill), var(--eat-star-off) var(--fill));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+.eat-stars.large { font-size: 1.7rem; }
+.eat-stars.small { font-size: 1.15rem; }
+
+/* Buttons */
+.eat-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .55rem;
+    min-height: 3.2rem;
+    padding: .5rem 1.5rem;
+    border: 0;
+    border-radius: .8rem;
+    background: var(--primary);
+    color: var(--on-primary);
+    font: inherit;
+    font-size: 1.1rem;
+    font-weight: 750;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.eat-primary:hover { filter: brightness(1.06); }
+.eat-primary:disabled { opacity: .55; cursor: wait; }
+
+.eat-notice {
+    margin-top: 1rem;
+    padding: .7rem 1rem;
+    border-radius: .7rem;
+    background: rgb(175 205 162 / 14%);
+    color: #cfe4c4;
+}
+
+/* Reviews */
+.eat-reviews-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-top: 1.9rem;
+    padding-bottom: .8rem;
+    border-bottom: 1px solid var(--eat-panel-line);
+}
+
+.eat-reviews-head h4 {
+    margin: 0;
+    font-size: 1.3rem;
+    letter-spacing: -.02em;
+}
+
+.eat-reviews-head span {
+    color: var(--muted);
+}
+
+.eat-reviews {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.eat-review {
+    padding-block: 1.1rem;
+    border-bottom: 1px solid var(--eat-panel-line);
+}
+
+.eat-review:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
+}
+
+.eat-review.is-mine {
+    margin-inline: -1rem;
+    padding-inline: 1rem;
+    border-radius: .8rem;
+    background: rgb(255 173 113 / 7%);
+}
+
+.eat-review-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .4rem .75rem;
+}
+
+.eat-avatar {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 50%;
+    background: #3f4c3d;
+    color: var(--ink);
+    font-size: .85rem;
+    font-weight: 750;
+    letter-spacing: .02em;
+}
+
+.eat-review-name {
+    font-size: 1.1rem;
+}
+
+.eat-you {
+    padding: .05rem .55rem;
+    border-radius: 100vmax;
+    background: var(--primary);
+    color: var(--on-primary);
+    font-size: .75rem;
+    font-weight: 750;
+}
+
+.eat-date {
+    color: var(--muted);
+}
+
+.eat-review-head .eat-stars {
+    margin-inline-start: auto;
+}
+
+.eat-comment {
+    margin-top: .7rem;
+    font-size: 1.05rem;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.eat-mine-actions {
+    display: flex;
+    gap: 1.2rem;
+    margin-top: .6rem;
+}
+
+.eat-link {
+    min-height: 2.25rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--primary);
+    font: inherit;
+    font-weight: 650;
+    text-decoration: underline;
+    text-underline-offset: .18em;
+    cursor: pointer;
+}
+
+.eat-link.is-danger { color: var(--error); }
+
+.eat-panel-status,
+.eat-empty {
+    padding-top: 1.1rem;
+    color: var(--muted);
+}
+
+.eat-panel-status.is-error { color: var(--error); }
+
+/* ---------- Review dialog ---------- */
+
+.eat-dialog {
+    width: min(32rem, calc(100vw - 2rem));
+    padding: 0;
+    border: 1px solid #6d7c69;
+    border-radius: 1.2rem;
+    background: var(--eat-panel);
+    color: var(--ink);
+    box-shadow: 0 24px 60px rgb(0 0 0 / 45%);
+}
+
+.eat-dialog::backdrop {
+    background: rgb(10 15 11 / 65%);
+    backdrop-filter: blur(2px);
+}
+
+.eat-form {
+    display: grid;
+    gap: .8rem;
+    padding: 1.5rem;
+}
+
+.eat-dialog-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.eat-dialog-kicker {
+    color: var(--eat-kicker);
+    font-weight: 700;
+    font-size: .95rem;
+}
+
+.eat-dialog-head h3 {
+    margin: .15rem 0 0;
+    font-size: 1.6rem;
+    letter-spacing: -.03em;
+    overflow-wrap: anywhere;
+}
+
+.eat-close {
+    flex: none;
+    width: 2.4rem;
+    height: 2.4rem;
+    border: 1px solid var(--eat-panel-line);
+    border-radius: 50%;
+    background: none;
+    color: var(--muted);
+    font-size: 1.4rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.eat-rate {
+    margin: .3rem 0 0;
+    padding: 0;
+    border: 0;
+}
+
+.eat-rate legend,
+.eat-label {
+    margin-bottom: .35rem;
+    font-weight: 700;
+}
+
+.eat-label span {
+    color: var(--muted);
+    font-weight: 500;
+}
+
+.eat-rate-stars {
+    display: flex;
+    gap: .1rem;
+}
+
+.eat-rate input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.eat-rate label {
+    padding: 0 .12rem;
+    color: var(--eat-star-off);
+    font-size: 2.3rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+/* Fill every star up to the chosen (or hovered) one. */
+.eat-rate-stars:has(input:nth-of-type(1):checked) label:nth-of-type(-n+1),
+.eat-rate-stars:has(input:nth-of-type(2):checked) label:nth-of-type(-n+2),
+.eat-rate-stars:has(input:nth-of-type(3):checked) label:nth-of-type(-n+3),
+.eat-rate-stars:has(input:nth-of-type(4):checked) label:nth-of-type(-n+4),
+.eat-rate-stars:has(input:nth-of-type(5):checked) label:nth-of-type(-n+5) {
+    color: var(--eat-star);
+}
+
+.eat-rate-stars:has(label:nth-of-type(1):hover) label:nth-of-type(-n+1),
+.eat-rate-stars:has(label:nth-of-type(2):hover) label:nth-of-type(-n+2),
+.eat-rate-stars:has(label:nth-of-type(3):hover) label:nth-of-type(-n+3),
+.eat-rate-stars:has(label:nth-of-type(4):hover) label:nth-of-type(-n+4),
+.eat-rate-stars:has(label:nth-of-type(5):hover) label:nth-of-type(-n+5) {
+    color: #ffc99c;
+}
+
+.eat-rate input:focus-visible + label {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+    border-radius: .3rem;
+}
+
+.eat-form textarea {
+    width: 100%;
+    padding: .75rem .85rem;
+    border: 1px solid #56634f;
+    border-radius: .7rem;
+    background: #1d251f;
+    color: var(--ink);
+    font: inherit;
+    resize: vertical;
+}
+
+.eat-form textarea:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+}
+
+.eat-count {
+    margin-top: -.35rem;
+    color: var(--muted);
+    font-size: .85rem;
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+}
+
+.eat-error { color: var(--error); }
+
+.eat-dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: .7rem;
+    margin-top: .3rem;
+}
+
+.eat-cancel,
+.eat-submit {
+    min-height: 2.9rem;
+    padding: .4rem 1.3rem;
+    border-radius: .8rem;
+    font: inherit;
+    font-weight: 750;
+    cursor: pointer;
+}
+
+.eat-cancel {
+    border: 1px solid #6d7c69;
+    background: none;
+    color: var(--ink);
+}
+
+.eat-submit {
+    border: 0;
+    background: var(--primary);
+    color: var(--on-primary);
+}
+
+.eat-submit:disabled { opacity: .6; cursor: wait; }
+
+/* ---------- Guests: invitation to log in ---------- */
+
+.eat-guest {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem 1.5rem;
+    padding: clamp(1.25rem, 2.6vw, 2rem);
+    border: 1px solid var(--eat-panel-line);
+    border-radius: clamp(1rem, 1.6vw, 1.4rem);
+    background: var(--eat-panel);
+}
+
+.eat-guest > div:nth-child(2) { flex: 1 1 18rem; }
+.eat-guest p:not(.eat-guest-title) { margin-top: .25rem; color: var(--muted); }
+.eat-guest-title { font-size: 1.25rem; font-weight: 750; }
+
+.eat-guest-icon {
+    display: grid;
+    place-items: center;
+    width: 3.25rem;
+    height: 3.25rem;
+    border-radius: 50%;
+    background: rgb(255 173 113 / 15%);
+    color: var(--primary);
+}
+
+.eat-guest-icon svg { width: 1.6rem; }
+
+.eat-guest-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .6rem 1.1rem;
+}
+
+/* ---------- Tablets and phones: stack the panels ---------- */
+
+@media (max-width: 56rem) {
+    .eat-layout { grid-template-columns: minmax(0, 1fr); }
+    .eat-list { max-height: none; }
+    .eat-detail { scroll-margin-top: 1rem; }
+}
+
+@media (max-width: 36rem) {
+    .eat-head { margin-block-end: 1rem; }
+    .eat-radius { width: 100%; justify-content: space-between; }
+    .eat-map-wrap { height: 12rem; }
+    .eat-item { min-height: 4.6rem; padding: .75rem 1rem; gap: .8rem; }
+    .eat-item-name { font-size: 1.05rem; }
+    .eat-places-head { padding: .9rem 1rem; }
+    .eat-detail { padding: 1.1rem; }
+    .eat-score-box { padding: 1rem; }
+    .eat-write { width: 100%; }
+    .eat-review.is-mine { margin-inline: -.6rem; padding-inline: .6rem; }
+    .eat-review-head .eat-stars { margin-inline-start: 0; flex-basis: 100%; }
+}
+
+/* ==================================================================
+   Nearby restaurants page (/trails/<id>/nearby)
+   ================================================================== */
+
+.trail-hero.is-compact {
+    min-block-size: clamp(15rem, 36vh, 21rem);
+}
+
+.trail-hero.is-compact .trail-hero-inner {
+    padding-block: clamp(1rem, 2.5vw, 1.6rem) clamp(1.4rem, 3vw, 2.2rem);
+}
+
+.nearby-trail-name {
+    margin-top: .5rem;
+    font-family: Baskervville, Georgia, serif;
+    font-size: clamp(2.3rem, 5.4vw, 4.6rem);
+    font-weight: 600;
+    letter-spacing: -.03em;
+    line-height: 1.05;
+    text-shadow: 0 2px 16px rgb(0 0 0 / 35%);
+}
+
+.nearby-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem 1.75rem;
+    margin: .9rem 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: clamp(1rem, 1.5vw, 1.2rem);
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 1px 4px rgb(0 0 0 / 50%);
+}
+
+.nearby-facts li {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+}
+
+.nearby-facts svg {
+    width: 1.15em;
+    height: 1.15em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* Section tabs under the banner */
+.nearby-tabs {
+    display: flex;
+    gap: 1.75rem;
+    border-bottom: 1px solid var(--line);
+}
+
+.nearby-tabs a {
+    padding: 1rem 0 .85rem;
+    border-bottom: 3px solid transparent;
+    color: var(--muted);
+    font-weight: 650;
+    text-decoration: none;
+}
+
+.nearby-tabs a:hover {
+    color: var(--ink);
+}
+
+.nearby-tabs a[aria-current="page"] {
+    border-bottom-color: var(--primary);
+    color: var(--ink);
+}
+
+/* On its own page the section needs no divider above it */
+.nearby-page .eat {
+    margin-block-start: clamp(1.5rem, 3.5vw, 2.75rem);
+    padding-block-start: 0;
+    border-block-start: 0;
+}
+
+@media (max-width: 36rem) {
+    .trail-hero.is-compact { min-block-size: 13rem; }
+    .nearby-trail-name { font-size: clamp(1.9rem, 9vw, 2.4rem); }
+    .nearby-facts { gap: .35rem 1.1rem; font-size: .95rem; }
+}

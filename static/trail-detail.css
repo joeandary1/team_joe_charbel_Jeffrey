@@ -190,3 +190,18 @@
 .trail-tags .featured-grade[data-level="hard"] { background: #efa17b; }
 .trail-tags .featured-grade[data-level="moderate"] { background: #f0cb72; }
 .trail-tags .featured-grade[data-level="easy"] { background: #afcda2; }
+
+/* Short label shown on phones instead of the long one */
+.btn-short { display: none; }
+@media (max-width: 36rem) { .btn-short { display: inline; } }
+
+/* Icon inside a hero button (e.g. Nearby restaurants) */
+.trail-btn-icon {
+    width: 1.15em;
+    height: 1.15em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}

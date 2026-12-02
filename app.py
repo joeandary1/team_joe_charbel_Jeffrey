@@ -7,6 +7,7 @@ email + password with Flask sessions.
 
 Run locally:   flask run --debug    ->   http://127.0.0.1:5000
 """
+import math
 import os
 from functools import wraps
 
@@ -102,6 +103,47 @@ def home():
 
 # ALL HIKING TRAILS
 
+# ---------- trail filter (members only) ----------
+DIFFICULTIES = ("Easy", "Moderate", "Hard")
+
+
+def filter_limits(trails):
+    """Slider ranges, rounded up from the longest trail in the catalogue."""
+    longest_km = max((t["distance_km"] for t in trails if isinstance(t.get("distance_km"), (int, float))), default=30)
+    longest_h = max((t["estimated_duration_hours"] for t in trails if isinstance(t.get("estimated_duration_hours"), (int, float))), default=9)
+    return {"max_km": math.ceil(longest_km), "max_hours": math.ceil(longest_h * 2) / 2}
+
+
+def read_trail_filters(args, limits):
+    """Clean filter values from the query string. A slider at its top end means "any"."""
+    wanted = {value.strip().lower() for value in args.getlist("difficulty")}
+
+    def upper_bound(name, top):
+        try:
+            value = float(args.get(name, ""))
+        except ValueError:
+            return None
+        if not math.isfinite(value) or value <= 0 or value >= top:
+            return None
+        return value
+
+    return {
+        "difficulty": [d for d in DIFFICULTIES if d.lower() in wanted],
+        "max_km": upper_bound("max_km", limits["max_km"]),
+        "max_hours": upper_bound("max_hours", limits["max_hours"]),
+    }
+
+
+def trail_matches(trail, filters):
+    if filters["difficulty"] and trail.get("difficulty") not in filters["difficulty"]:
+        return False
+    if filters["max_km"] is not None and not (trail.get("distance_km") or 0) <= filters["max_km"]:
+        return False
+    if filters["max_hours"] is not None and not (trail.get("estimated_duration_hours") or 0) <= filters["max_hours"]:
+        return False
+    return True
+
+
 @app.route("/trails")
 def trails():
 
@@ -109,10 +151,23 @@ def trails():
 
     all_trails = api_client.search_catalog_trails(query)
 
+    # Every search result is rendered; trails outside the filter are hidden so
+    # the page's script can show them again instantly when filters change.
+    limits = filter_limits(api_client.get_catalog_trails())
+    filters = {"difficulty": [], "max_km": None, "max_hours": None}
+    if "user_id" in session:
+        filters = read_trail_filters(request.args, limits)
+    matching = {t["id"] for t in all_trails if trail_matches(t, filters)}
+
     return render_template(
         "results.html",
         trails=all_trails,
-        query=query
+        query=query,
+        filters=filters,
+        limits=limits,
+        matching=matching,
+        difficulty_counts={d: sum(1 for t in all_trails if t.get("difficulty") == d) for d in DIFFICULTIES},
+        filtering=bool(filters["difficulty"] or filters["max_km"] or filters["max_hours"])
     )
 
 
@@ -312,6 +367,15 @@ def trail_weather(trail_id):
 # NEARBY RESTAURANTS
 # ==========================================================
 
+@app.route("/trails/<trail_id>/nearby")
+def trail_nearby(trail_id):
+    """Page listing restaurants near the trailhead, with hiker reviews."""
+    trail = api_client.get_catalog_trail(trail_id)
+    if not trail or not trail.get("geometry"):
+        abort(404)
+    return render_template("nearby.html", trail=trail)
+
+
 @app.route("/trails/<trail_id>/restaurants")
 def trail_restaurants(trail_id):
 
@@ -347,16 +411,50 @@ def trail_restaurants(trail_id):
         radius=radius
     )
 
+    # Copy each place (the API caches its list) and add the distance from the
+    # trail start plus the LebTrails rating summary. Nearest first; places
+    # OpenStreetMap has no name for go last.
+    ratings = review_summaries(r["id"] for r in restaurants)
+    restaurants = sorted(
+        (
+            {
+                **r,
+                "distance_km": round(api_client.haversine(
+                    latitude, longitude, r["latitude"], r["longitude"]), 2),
+                **ratings.get(r["id"], {"average_rating": None, "total_reviews": 0}),
+            }
+            for r in restaurants
+        ),
+        key=lambda r: (r["name"] == "Unnamed Restaurant", r["distance_km"])
+    )
+
     return {
         "trail_id": trail_id,
         "trail_name": trail["name"],
         "search_radius": radius,
+        "start": {"lat": latitude, "lon": longitude},
         "total_restaurants": len(restaurants),
         "restaurants": restaurants
     }, 200
 # ==========================================================
 # RESTAURANT REVIEWS
 # ==========================================================
+
+def review_summaries(restaurant_ids):
+    """{restaurant_id: {average_rating, total_reviews}} in one query."""
+    ids = list(restaurant_ids)
+    totals = {}
+    if ids:
+        rows = RestaurantReview.query.filter(
+            RestaurantReview.restaurant_id.in_(ids)).all()
+        for review in rows:
+            count, total = totals.get(review.restaurant_id, (0, 0))
+            totals[review.restaurant_id] = (count + 1, total + review.rating)
+    return {
+        rid: {"average_rating": round(total / count, 2), "total_reviews": count}
+        for rid, (count, total) in totals.items()
+    }
+
 
 @app.route("/restaurants/<restaurant_id>")
 @login_required
@@ -377,8 +475,12 @@ def restaurant_reviews(restaurant_id):
         restaurant_id=restaurant_id
     ).scalar()
 
+    my_review = next(
+        (r for r in reviews if r.user_id == session["user_id"]), None)
+
     return {
         "restaurant_id": restaurant_id,
+        "my_review_id": my_review.id if my_review else None,
         "total_reviews": len(reviews),
         "average_rating": round(average_rating, 2) if average_rating else None,
 
@@ -388,7 +490,9 @@ def restaurant_reviews(restaurant_id):
                 "username": review.user.username,
                 "rating": review.rating,
                 "comment": review.comment,
-                "created_at": review.created_at.isoformat()
+                "created_at": review.created_at.isoformat(),
+                "updated_at": review.updated_at.isoformat(),
+                "mine": review.user_id == session["user_id"]
             }
             for review in reviews
         ]
