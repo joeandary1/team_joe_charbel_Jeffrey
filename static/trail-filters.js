@@ -59,6 +59,8 @@
     const params = new URLSearchParams();
     const q = form.querySelector("input[name=q]");
     if (q && q.value) params.set("q", q.value);
+    const near = form.querySelector("input[name=near]");     // keep "nearest first"
+    if (near && near.value) params.set("near", near.value);
     levels.forEach(level => params.append("difficulty", level));
     if (maxKm !== null) params.set("max_km", maxKm);
     if (maxHours !== null) params.set("max_hours", maxHours);

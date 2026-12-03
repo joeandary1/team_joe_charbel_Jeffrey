@@ -199,21 +199,18 @@ h2 { font-size: clamp(2rem, 3.4vw, 3.25rem); }
   font-size: .78rem;
   line-height: 1.45;
   overflow-wrap: anywhere;
-  background: rgb(26 31 24 / 87%);
-  border-radius: .3rem;
-  padding: .27rem .57rem;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 85%), 0 0 10px rgb(0 0 0 / 45%);
 }
 .hero-caption strong { font-weight: 650; }
 .hero-caption [aria-hidden] { padding-inline: .15rem; color: #c3cbb8; }
+/* Slideshow controls: a pause/play button and story-style progress bars */
 .slide-controls {
   display: inline-flex;
   align-items: center;
+  gap: .35rem;
   flex: none;
-  padding-inline: .17rem;
-  border: 1px solid #9ba88f;
-  border-radius: 3rem;
-  background: rgb(28 34 27 / 93%);
-  color: var(--ink);
+  color: #fff;
+  filter: drop-shadow(0 1px 3px rgb(0 0 0 / 55%));
 }
 .slide-controls[hidden], .hero-slide[hidden] { display: none; }
 .slide-controls button {
@@ -230,38 +227,42 @@ h2 { font-size: clamp(2rem, 3.4vw, 3.25rem); }
   outline: 2px solid var(--focus);
   outline-offset: -4px;
 }
-.slide-controls button:hover { color: var(--primary); }
-.slide-toggle, .slide-arrow { width: 2.75rem; }
-.slide-toggle span {
-  width: .65rem;
-  height: .88rem;
-  border-inline: .2rem solid currentColor;
+.slide-controls button:hover { opacity: .8; }
+.slide-toggle { width: 2.75rem; }
+.slide-toggle span {                       /* pause: two rounded bars */
+  width: .8rem;
+  height: 1rem;
+  border-inline: .26rem solid currentColor;
+  border-radius: .1rem;
 }
-.slide-toggle.is-paused span {
-  width: .78rem;
-  height: .9rem;
+.slide-toggle.is-paused span {             /* play: a triangle */
+  width: .85rem;
+  height: 1rem;
   border: 0;
   background: currentColor;
-  clip-path: polygon(12% 0, 100% 50%, 12% 100%);
+  clip-path: polygon(10% 0, 100% 50%, 10% 100%);
 }
-.slide-arrow span {
-  width: .57rem;
-  height: .57rem;
-  border-block-start: 2px solid currentColor;
-  border-inline-end: 2px solid currentColor;
-}
-.slide-arrow.previous span { transform: rotate(-135deg); }
-.slide-arrow.next span { transform: rotate(45deg); }
-.slide-pickers { display: flex; }
-.slide-pickers button { width: clamp(1.5rem, 2.4vw, 2.15rem); }
+.slide-pickers { display: flex; gap: .45rem; }
+.slide-pickers button { width: clamp(2.6rem, 5vw, 4.25rem); }
+/* Each bar: dim track, white fill. Finished photos are full, upcoming ones empty,
+   and the current one fills over --slide-duration (set by slideshow.js). */
 .slide-pickers button span {
-  width: calc(100% - .4rem);
-  height: 3px;
+  width: 100%;
+  height: 4px;
   border-radius: 1rem;
-  background: #a8b19f;
+  background: rgb(255 255 255 / 38%) linear-gradient(#fff, #fff) no-repeat;
+  background-size: 0% 100%;
 }
-.slide-pickers button[aria-current] span { background: var(--primary); height: 5px; }
+.slide-pickers button.is-done span { background-size: 100% 100%; }
+.slide-pickers button.is-current span {
+  animation: slide-fill var(--slide-duration, 6s) linear forwards;
+  animation-play-state: paused;
+}
+[data-carousel].is-running .slide-pickers button.is-current span { animation-play-state: running; }
+[data-carousel].is-held .slide-pickers button.is-current span { animation: none; background-size: 100% 100%; }
+.slide-pickers button:hover span { background-color: rgb(255 255 255 / 60%); }
 .slide-pickers button:disabled { opacity: .45; cursor: default; }
+@keyframes slide-fill { from { background-size: 0% 100%; } to { background-size: 100% 100%; } }
 
 /* Shared photograph sizing and credits */
 .auth-photo, .detail-photo { position: relative; overflow: hidden; background: var(--line); }
@@ -420,7 +421,7 @@ h2 { font-size: clamp(2rem, 3.4vw, 3.25rem); }
   .nav-inner { flex-wrap: wrap; gap: 0; padding-block: .4rem; }
   .nav-inner nav { width: 100%; justify-content: start; }
   .search button span { display: none; }
-  .slide-controls { padding-inline: 0; }
+  .slide-pickers { gap: .3rem; }
 }
 
 
@@ -436,3 +437,23 @@ h2 { font-size: clamp(2rem, 3.4vw, 3.25rem); }
 .trail-stats dd { margin: .2rem 0 0; font-weight: 650; font-size: 1.15rem; }
 .note-form { display: flex; gap: .5rem; padding: .6rem 1rem; border-top: 1px solid var(--line); }
 .note-form input { flex: 1; min-width: 0; padding: .45rem .6rem; background: var(--paper); color: var(--ink); border: 1px solid var(--control-line); border-radius: 6px; }
+/* Warning messages (flash category "warning"), e.g. the daily points limit */
+.flash.is-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: .7rem;
+  border-inline-start-color: #f0cb72;
+  background: rgb(240 203 114 / 12%);
+}
+.flash.is-warning strong { color: #f0cb72; }
+.flash-icon {
+  flex: none;
+  width: 1.3rem;
+  height: 1.3rem;
+  margin-top: .1rem;
+  fill: none;
+  stroke: #f0cb72;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

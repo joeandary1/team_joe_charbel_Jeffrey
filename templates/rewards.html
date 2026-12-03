@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+
+{% block title %}Rewards{% endblock %}
+{% block page_styles %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='rewards.css') }}">
+{% endblock %}
+
+{# Small line icons for the reward cards, chosen from the reward's name or category. #}
+{% macro icon(reward) -%}
+  {%- set n = reward.name|lower -%}
+  <svg viewBox="0 0 48 48" aria-hidden="true">
+  {%- if 'bottle' in n -%}
+    <path d="M20 6h8M21 6v5l-3 4v24a3 3 0 0 0 3 3h6a3 3 0 0 0 3-3V15l-3-4V6M18 22h12M18 32h12"/>
+  {%- elif 'sock' in n -%}
+    <path d="M17 6h12v16l6 7a6 6 0 0 1-8.5 8.5L17 28V6zM17 12h12M24 38l3-3"/>
+  {%- elif 'pack' in n -%}
+    <path d="M16 14a8 8 0 0 1 16 0M12 18a4 4 0 0 1 4-4h16a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4H16a4 4 0 0 1-4-4V18zM18 26h12v8H18zM24 26v3"/>
+  {%- elif 'coffee' in n -%}
+    <path d="M10 18h22v10a10 10 0 0 1-10 10h-2a10 10 0 0 1-10-10V18zM32 21h3a4 4 0 0 1 0 8h-3M16 6v6M22 6v6M28 6v6"/>
+  {%- elif reward.category == 'voucher' -%}
+    <path d="M16 6v14M11 6v9a5 5 0 0 0 10 0V6M16 20v22M34 6c-3.5 2.5-5 7-5 13v9h5v14"/>
+  {%- elif 'summit' in n -%}
+    <path d="M6 38 18 18l7 10 5-7 12 17zM18 18l3 5M30 21l2 3"/>
+  {%- elif 'cedar' in n -%}
+    <path d="M24 6 14 18h6l-9 10h8l-9 10h28l-9-10h8l-9-10h6zM24 38v5"/>
+  {%- else -%}
+    <path d="M24 30a11 11 0 1 0 0-22 11 11 0 0 0 0 22zM18 28l-4 14 10-5 10 5-4-14M24 13l2 4 4 .5-3 3 .8 4-3.8-2-3.8 2 .8-4-3-3 4-.5z"/>
+  {%- endif -%}
+  </svg>
+{%- endmacro %}
+
+{% block content %}
+{% set unlocked = finished >= rules.min_finished_hikes %}
+<div class="rw-page wrap">
+
+  <header class="rw-hero">
+    <div class="rw-hero-copy">
+      <p class="rw-kicker">LebTrails rewards</p>
+      <h1>Hike more, <em>earn more.</em></h1>
+      <p class="rw-lead">Every trail you finish earns points. Spend them on badges, food at partner restaurants and new trail gear.</p>
+    </div>
+    <div class="rw-balance" aria-labelledby="rw-balance-label">
+      <p class="rw-balance-label" id="rw-balance-label">Your points</p>
+      <p class="rw-balance-value">{{ '{:,}'.format(user.points) }}<span> pts</span></p>
+      <p class="rw-balance-meta">{{ finished }} finished hike{{ '' if finished == 1 else 's' }} · {{ redemptions|length }} reward{{ '' if redemptions|length == 1 else 's' }} redeemed</p>
+      {% if next_goal %}
+        {% set pct = (user.points / next_goal.cost * 100)|round|int %}
+        <div class="rw-goal">
+          <div class="rw-goal-text"><span>Next: <strong>{{ next_goal.name }}</strong></span><span>{{ '{:,}'.format(next_goal.cost - user.points) }} to go</span></div>
+          <progress class="rw-bar" max="100" value="{{ pct }}" aria-label="Progress to {{ next_goal.name }}">{{ pct }}%</progress>
+        </div>
+      {% else %}
+        <p class="rw-goal-done">You can afford every reward in stock.</p>
+      {% endif %}
+    </div>
+  </header>
+
+  {% if not unlocked %}
+    <div class="rw-locked" role="note">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+      <div>
+        <p class="rw-locked-title">Finish your first hike to unlock rewards</p>
+        <p>Start a hike with GPS at the trailhead for full points, or log one you've done with “I hiked this trail”.</p>
+      </div>
+      <a class="rw-btn" href="{{ url_for('trails') }}">Find a trail</a>
+    </div>
+  {% endif %}
+
+  <ol class="rw-steps" role="list" aria-label="How rewards work">
+    <li><span class="rw-step-num">1</span><div><strong>Hike with GPS</strong><span>Check in at the start and the end: full points.</span></div></li>
+    <li><span class="rw-step-num">2</span><div><strong>Or log it yourself</strong><span>“I hiked this trail” earns half the points.</span></div></li>
+    <li><span class="rw-step-num">3</span><div><strong>Redeem and collect</strong><span>Get a code and show it when you pick up your reward.</span></div></li>
+  </ol>
+
+  {% for group in groups %}
+    <section class="rw-group" aria-labelledby="rw-{{ group.category }}">
+      <div class="rw-group-head">
+        <h2 id="rw-{{ group.category }}">{{ group.title }}</h2>
+        <p>{{ group.blurb }}</p>
+      </div>
+      <ul class="rw-grid" role="list">
+        {% for item in group['items'] %}
+          {% set r = item.reward %}
+          {% set pct = [user.points / r.cost * 100, 100]|min|round|int %}
+          <li class="rw-card" data-category="{{ r.category }}"{% if item.problem %} data-locked{% endif %}>
+            <div class="rw-card-art">{{ icon(r) }}</div>
+            <div class="rw-card-body">
+              <div class="rw-card-top">
+                <h3>{{ r.name }}</h3>
+                <p class="rw-cost">{{ '{:,}'.format(r.cost) }}<span> pts</span></p>
+              </div>
+              <p class="rw-desc">{{ r.description }}</p>
+              <p class="rw-stock{% if r.stock <= 0 %} is-out{% elif not item.unlimited and r.stock <= 5 %} is-low{% endif %}">
+                {% if item.unlimited %}Always available{% elif r.stock <= 0 %}Out of stock{% else %}{{ r.stock }} left{% endif %}
+              </p>
+              {% if item.owned and r.category in rules.once_per_member %}
+                <p class="rw-owned"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Collected</p>
+              {% elif not item.problem %}
+                <form method="post" action="{{ url_for('reward_redeem', reward_id=r.id) }}" class="rw-redeem"
+                      data-name="{{ r.name }}" data-cost="{{ r.cost }}" data-balance="{{ user.points }}">
+                  <button type="submit" class="rw-btn">Redeem<span class="sr-only"> {{ r.name }} for {{ r.cost }} points</span></button>
+                </form>
+              {% else %}
+                {% if user.points < r.cost and unlocked and r.stock > 0 %}
+                  <progress class="rw-bar is-small" max="100" value="{{ pct }}" aria-label="Points towards {{ r.name }}">{{ pct }}%</progress>
+                {% endif %}
+                <p class="rw-problem">{{ item.problem }}</p>
+              {% endif %}
+            </div>
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endfor %}
+
+  <section class="rw-mine" id="my-rewards" aria-labelledby="rw-mine-title" tabindex="-1">
+    <div class="rw-group-head">
+      <h2 id="rw-mine-title">My rewards</h2>
+      <p>Show the code when you collect a voucher or gear. Badges are saved here for good.</p>
+    </div>
+    {% if redemptions %}
+      <ul class="rw-tickets" role="list">
+        {% for red in redemptions %}
+          <li class="rw-ticket{% if red.code == highlight %} is-new{% endif %}" data-category="{{ red.reward.category }}">
+            <div class="rw-ticket-art">{{ icon(red.reward) }}</div>
+            <div class="rw-ticket-info">
+              {% if red.code == highlight %}<span class="rw-new">Just redeemed</span>{% endif %}
+              <h3>{{ red.reward.name }}</h3>
+              <p class="rw-ticket-meta">
+                <time datetime="{{ red.created_at.isoformat() }}">{{ red.created_at.strftime('%d %b %Y') }}</time>
+                · {{ '{:,}'.format(red.points_spent) }} pts
+              </p>
+              <p class="rw-ticket-how">
+                {% if red.reward.category == 'badge' %}Badge collected. It's yours to keep.
+                {% elif red.reward.category == 'voucher' %}Show this code at a partner restaurant.
+                {% else %}Show this code when you pick up your item.{% endif %}
+              </p>
+            </div>
+            <div class="rw-code">
+              <span class="rw-code-label">Code</span>
+              <code>{{ red.code }}</code>
+              <button type="button" class="rw-copy" data-copy="{{ red.code }}" hidden>Copy<span class="sr-only"> code {{ red.code }}</span></button>
+            </div>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="rw-empty">You haven't redeemed anything yet. Your rewards and their pick-up codes will appear here.</p>
+    {% endif %}
+  </section>
+
+  <dialog class="rw-dialog" data-rw-dialog aria-labelledby="rw-dialog-title">
+    <form method="dialog" class="rw-dialog-body">
+      <p class="rw-kicker">Redeem reward</p>
+      <h2 id="rw-dialog-title" data-rw-name></h2>
+      <dl class="rw-sum">
+        <div><dt>Cost</dt><dd data-rw-cost></dd></div>
+        <div><dt>Your points</dt><dd data-rw-balance></dd></div>
+        <div class="is-total"><dt>Left after</dt><dd data-rw-after></dd></div>
+      </dl>
+      <p class="rw-dialog-note">Points can't be returned once a reward is redeemed.</p>
+      <div class="rw-dialog-actions">
+        <button type="button" class="rw-btn is-ghost" data-rw-cancel>Cancel</button>
+        <button type="button" class="rw-btn" data-rw-confirm>Redeem</button>
+      </div>
+    </form>
+  </dialog>
+</div>
+{% endblock %}
+
+{% block page_scripts %}
+  <script src="{{ url_for('static', filename='rewards.js') }}" defer></script>
+{% endblock %}

@@ -292,3 +292,50 @@
     .tf-pills { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .tf-pill span { justify-content: center; width: 100%; padding-inline: .5rem; }
 }
+
+/* ---------- "Trails near me" banner ---------- */
+
+.near-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .6rem 1rem;
+    margin-block: clamp(1rem, 2vw, 1.5rem);
+    padding: .85rem 1.1rem;
+    border: 1px solid #3c483b;
+    border-radius: .9rem;
+    background: #232c24;
+    color: var(--muted);
+}
+
+.near-banner.is-on {
+    border-color: #8b9e78;
+    color: var(--ink);
+}
+
+.near-banner.is-error {
+    border-color: #c9a95c;
+}
+
+.near-banner svg {
+    flex: none;
+    width: 1.3rem;
+    height: 1.3rem;
+    fill: none;
+    stroke: var(--primary);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.near-banner span {
+    flex: 1 1 18rem;
+}
+
+.near-banner a {
+    font-weight: 700;
+}
+
+.featured-away {
+    font-weight: 700;
+}

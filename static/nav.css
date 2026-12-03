@@ -1,0 +1,509 @@
+/* ==================================================================
+   Site header: Home · Explore (dropdown) · Rewards · account
+   Dropdowns are light panels, like AllTrails. Locked items (members only)
+   show a lock and a "Sign up to …" tooltip for guests.
+   ================================================================== */
+
+.site-header {
+    --menu-panel: #fbf8ee;
+    --menu-panel-ink: #1f2a22;
+    --menu-panel-muted: #5d6a5f;
+    --menu-tile: #ece7d8;
+
+    position: relative;
+    z-index: 1000;
+    background: var(--nav);
+    color: var(--nav-text);
+    border-bottom: 1px solid var(--line);
+}
+
+.site-header-inner {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    min-block-size: 4.7rem;
+}
+
+.site-header a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.site-header .brand {
+    display: flex;
+    align-items: center;
+    flex: none;
+}
+
+.site-menu {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.menu-main {
+    display: flex;
+    align-items: center;
+    gap: clamp(.25rem, 1.6vw, 1.25rem);
+    margin: 0 0 0 auto;
+    padding: 0;
+    list-style: none;
+}
+
+.menu-account {
+    display: flex;
+    align-items: center;
+    gap: .9rem;
+    margin-left: clamp(.5rem, 2vw, 1.75rem);
+}
+
+/* ---------- Top-level links and buttons ---------- */
+
+.menu-link,
+.menu-user {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    min-height: 2.75rem;
+    padding: .35rem .7rem;
+    border: 0;
+    border-radius: .7rem;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-weight: 650;
+    cursor: pointer;
+}
+
+.menu-link:hover,
+.menu-user:hover,
+.menu-drop.is-open > .menu-toggle {
+    background: rgb(255 255 255 / 8%);
+}
+
+.menu-link[aria-current],
+.menu-link.is-section {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: .45em;
+    text-decoration-color: var(--primary);
+}
+
+.menu-chevron {
+    width: 1rem;
+    height: 1rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: transform .15s;
+}
+
+.menu-drop.is-open > .menu-toggle .menu-chevron {
+    transform: rotate(180deg);
+}
+
+.menu-cta {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: .4rem 1.3rem;
+    border-radius: 100vmax;
+    background: var(--primary);
+    color: var(--on-primary) !important;
+    font-weight: 750;
+}
+
+.menu-cta:hover {
+    filter: brightness(1.06);
+}
+
+.site-header :focus-visible {
+    outline: 2px solid var(--nav-text);
+    outline-offset: 2px;
+}
+
+/* Member button: avatar, name and points */
+.menu-user {
+    gap: .6rem;
+    padding-inline: .4rem .6rem;
+}
+
+.menu-avatar {
+    display: grid;
+    place-items: center;
+    width: 2.1rem;
+    height: 2.1rem;
+    border-radius: 50%;
+    background: var(--primary);
+    color: var(--on-primary);
+    font-weight: 800;
+}
+
+.menu-user-text {
+    display: grid;
+    line-height: 1.15;
+    text-align: left;
+}
+
+.menu-user-text small {
+    color: var(--primary);
+    font-size: .78rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Dropdown panels ---------- */
+
+.menu-drop {
+    position: relative;
+}
+
+.menu-panel {
+    position: absolute;
+    top: calc(100% + .55rem);
+    left: 0;
+    display: none;
+    width: max-content;
+    min-width: 19rem;
+    max-width: min(24rem, calc(100vw - 2rem));
+    padding: .55rem;
+    border-radius: 1.1rem;
+    background: var(--menu-panel);
+    color: var(--menu-panel-ink);
+    box-shadow: 0 18px 50px rgb(0 0 0 / 35%), 0 2px 6px rgb(0 0 0 / 15%);
+}
+
+.menu-panel.is-right {
+    right: 0;
+    left: auto;
+    min-width: 14rem;
+}
+
+/* Invisible bridge so the panel stays open while the mouse moves down to it */
+.menu-panel::before {
+    content: "";
+    position: absolute;
+    inset: -.6rem 0 auto;
+    height: .6rem;
+}
+
+.menu-drop.is-open > .menu-panel {
+    display: block;
+}
+
+/* Without JavaScript the panels still open on hover or keyboard focus. */
+html:not(.js) .menu-drop:hover > .menu-panel,
+html:not(.js) .menu-drop:focus-within > .menu-panel {
+    display: block;
+}
+
+.menu-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: .9rem;
+    width: 100%;
+    padding: .55rem .65rem;
+    border: 0;
+    border-radius: .8rem;
+    background: none;
+    color: var(--menu-panel-ink) !important;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.menu-item:hover,
+.menu-item:focus-visible {
+    background: rgb(31 42 34 / 7%);
+}
+
+.menu-item:focus-visible {
+    outline: 2px solid var(--menu-panel-ink);
+    outline-offset: -2px;
+}
+
+.menu-item[aria-current] {
+    background: rgb(255 173 113 / 22%);
+}
+
+.menu-item.is-compact {
+    min-height: 2.6rem;
+    padding-block: .45rem;
+    font-weight: 600;
+}
+
+.menu-icon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: .75rem;
+    background: var(--menu-tile);
+}
+
+.menu-icon svg {
+    width: 1.35rem;
+    height: 1.35rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.menu-text {
+    display: grid;
+    gap: .05rem;
+}
+
+.menu-text strong {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    font-weight: 650;
+}
+
+.menu-text small {
+    color: var(--menu-panel-muted);
+    font-size: .85rem;
+}
+
+.menu-divider {
+    display: block;
+    height: 1px;
+    margin: .4rem .65rem;
+    background: rgb(31 42 34 / 12%);
+}
+
+.menu-points {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    margin: 0 0 .3rem;
+    padding: .6rem .65rem .7rem;
+    border-bottom: 1px solid rgb(31 42 34 / 12%);
+}
+
+.menu-points span {
+    color: var(--menu-panel-muted);
+    font-size: .9rem;
+}
+
+.menu-points strong {
+    font-size: 1.25rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.menu-logout {
+    margin: 0;
+}
+
+/* ---------- Locked items (guests) ---------- */
+
+.menu-lock {
+    flex: none;
+    width: .95rem;
+    height: .95rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: .8;
+}
+
+.menu-item.is-locked .menu-icon {
+    opacity: .6;
+}
+
+.menu-item.is-locked .menu-text strong {
+    color: var(--menu-panel-muted);
+}
+
+/* Tooltip: shown on hover and keyboard focus */
+.menu-tip {
+    position: absolute;
+    z-index: 2;
+    left: 50%;
+    top: calc(100% + .35rem);
+    width: max-content;
+    max-width: 15rem;
+    padding: .45rem .7rem;
+    border-radius: .55rem;
+    background: #141a15;
+    color: #fff9e8;
+    font-size: .82rem;
+    font-weight: 600;
+    line-height: 1.35;
+    text-align: center;
+    white-space: normal;
+    box-shadow: 0 8px 20px rgb(0 0 0 / 35%);
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(-50%, -.25rem);
+    transition: opacity .12s, transform .12s;
+}
+
+.menu-tip::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: -.3rem;
+    width: .6rem;
+    height: .6rem;
+    background: inherit;
+    transform: translateX(-50%) rotate(45deg);
+}
+
+/* Inside the dropdown the tooltip sits to the left of the item
+   (the menu is near the right edge of the page, so there is room on the left) */
+.menu-item .menu-tip {
+    left: auto;
+    right: calc(100% + 1.1rem);
+    top: 50%;
+    transform: translate(.25rem, -50%);
+}
+
+.menu-item .menu-tip::before {
+    left: auto;
+    right: -.3rem;
+    top: 50%;
+    transform: translateY(-50%) rotate(45deg);
+}
+
+.is-locked:hover > .menu-tip,
+.is-locked:focus-visible > .menu-tip {
+    opacity: 1;
+    transform: translate(-50%, 0);
+}
+
+.menu-item.is-locked:hover > .menu-tip,
+.menu-item.is-locked:focus-visible > .menu-tip {
+    transform: translate(0, -50%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .menu-tip, .menu-chevron { transition: none; }
+}
+
+/* ---------- Phone menu (☰) ---------- */
+
+.menu-burger {
+    display: none;
+}
+
+@media (max-width: 50rem) {
+    .site-header-inner {
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 0;
+        min-block-size: 4.1rem;
+    }
+
+    .menu-burger {
+        display: grid;
+        place-items: center;
+        width: 2.9rem;
+        height: 2.9rem;
+        border: 1px solid rgb(255 255 255 / 25%);
+        border-radius: .8rem;
+        background: none;
+        color: inherit;
+        cursor: pointer;
+    }
+
+    .menu-burger-lines,
+    .menu-burger-lines::before,
+    .menu-burger-lines::after {
+        display: block;
+        width: 1.25rem;
+        height: 2px;
+        border-radius: 2px;
+        background: currentColor;
+        transition: transform .15s, opacity .15s;
+    }
+
+    .menu-burger-lines { position: relative; }
+    .menu-burger-lines::before, .menu-burger-lines::after { content: ""; position: absolute; left: 0; }
+    .menu-burger-lines::before { top: -6px; }
+    .menu-burger-lines::after { top: 6px; }
+    .menu-burger[aria-expanded="true"] .menu-burger-lines { background: transparent; }
+    .menu-burger[aria-expanded="true"] .menu-burger-lines::before { transform: translateY(6px) rotate(45deg); }
+    .menu-burger[aria-expanded="true"] .menu-burger-lines::after { transform: translateY(-6px) rotate(-45deg); }
+
+    /* The menu drops down under the header as one list */
+    html.js .site-menu { display: none; }
+    html.js .site-menu.is-open { display: flex; }
+
+    .site-menu {
+        flex-basis: 100%;
+        flex-direction: column;
+        align-items: stretch;
+        gap: .5rem;
+        padding-block: .5rem 1rem;
+    }
+
+    .menu-main {
+        flex-direction: column;
+        align-items: stretch;
+        gap: .15rem;
+        margin: 0;
+    }
+
+    .menu-link, .menu-user { width: 100%; justify-content: space-between; }
+    .menu-link[aria-current], .menu-link.is-section { text-decoration: none; background: rgb(255 255 255 / 8%); }
+
+    .menu-panel,
+    .menu-panel.is-right {
+        position: static;
+        width: auto;
+        min-width: 0;
+        max-width: none;
+        margin-top: .3rem;
+        box-shadow: none;
+    }
+
+    .menu-panel::before { display: none; }
+
+    .menu-account {
+        flex-direction: column;
+        align-items: stretch;
+        gap: .5rem;
+        margin: .25rem 0 0;
+        padding-top: .75rem;
+        border-top: 1px solid rgb(255 255 255 / 15%);
+    }
+
+    .menu-account > .menu-link { justify-content: center; border: 1px solid rgb(255 255 255 / 25%); }
+    .menu-cta { justify-content: center; }
+    .menu-user { justify-content: flex-start; }
+    .menu-user .menu-chevron { margin-left: auto; }
+
+    /* No room for tooltips on a phone: the "Members only" line explains it,
+       and the top-level Rewards link shows the message under it. */
+    .menu-item .menu-tip { display: none; }
+    .menu-link.is-locked { flex-wrap: wrap; justify-content: flex-start; }
+    .menu-link.is-locked > .menu-tip {
+        position: static;
+        flex-basis: 100%;
+        max-width: none;
+        padding: 0;
+        background: none;
+        box-shadow: none;
+        color: var(--muted);
+        font-size: .82rem;
+        font-weight: 500;
+        text-align: left;
+        opacity: 1;
+        transform: none;
+    }
+    .menu-link.is-locked > .menu-tip::before { display: none; }
+}

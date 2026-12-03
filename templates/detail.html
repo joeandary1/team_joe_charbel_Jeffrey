@@ -44,7 +44,8 @@
                 <button type="submit" class="primary trail-btn"><span aria-hidden="true">♡</span> <span>Save<span class="btn-long"> to favorites</span></span></button>
               </form>
             {% endif %}
-            <form method="post" action="{{ url_for('hike_manual', trail_id=trail.id) }}">
+            <form method="post" action="{{ url_for('hike_manual', trail_id=trail.id) }}"{% if daily_limit_reached %}
+                  data-confirm="You've already earned points on {{ daily_limit }} hikes today, so this hike will earn 0 points. Log it anyway?"{% endif %}>
               <button type="submit" class="trail-btn ghost"><span aria-hidden="true">✓</span> <span>I hiked<span class="btn-long"> this trail</span></span></button>
             </form>
                {% if start %}
@@ -71,6 +72,12 @@
             <a class="trail-btn ghost" href="https://www.google.com/maps/dir/?api=1&amp;destination={{ start.lat }},{{ start.lon }}" target="_blank" rel="noopener noreferrer">
               <span>Directions<span class="btn-long"> to the start</span><span class="sr-only"> (opens Google Maps in a new tab)</span></span><span aria-hidden="true">↗</span>
             </a>
+          {% endif %}
+          {% if daily_limit_reached %}
+            <p class="trail-limit" role="note">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20L12 3zM12 10v4M12 17.5v.01"/></svg>
+              <span><strong>Daily points limit reached.</strong> You've earned points on {{ daily_limit }} hikes today, so hikes logged today earn 0 points. Come back tomorrow to earn more.</span>
+            </p>
           {% endif %}
           {% if trail.geometry %}
             <a class="trail-btn ghost" href="{{ url_for('trail_nearby', trail_id=trail.id) }}">
@@ -173,5 +180,6 @@
     <script src="{{ url_for('static', filename='weather-icons.js') }}" defer></script>
     <script src="{{ url_for('static', filename='trail-weather.js') }}" defer></script>
     <script src="{{ url_for('static', filename='gps-checkin.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='confirm-submit.js') }}" defer></script>
   {% endif %}
 {% endblock %}

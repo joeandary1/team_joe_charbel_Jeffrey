@@ -26,6 +26,7 @@
       <form class="trail-filter" action="{{ url_for('trails') }}" method="get" data-trail-filter
             data-max-km="{{ limits.max_km }}" data-max-hours="{{ limits.max_hours }}" aria-labelledby="tf-title">
         {% if query %}<input type="hidden" name="q" value="{{ query }}">{% endif %}
+        {% if near_param %}<input type="hidden" name="near" value="{{ near_param }}">{% endif %}
         <div class="tf-head">
           <div>
             <h2 id="tf-title" class="tf-title">Find a hike that fits you</h2>
@@ -66,6 +67,20 @@
       </p>
     {% endif %}
 
+    {% if want_nearby %}
+      <div class="near-banner" data-near-ask data-url="{{ url_for('trails', q=query) if query else url_for('trails') }}" role="status" aria-live="polite">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+        <span data-near-text>Finding trails near you… Allow location access when your browser asks.</span>
+        <noscript>Turn on JavaScript to sort trails by distance from you.</noscript>
+      </div>
+    {% elif near %}
+      <div class="near-banner is-on" role="status">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+        <span><strong>Nearest trails first.</strong> Distances are measured from your location to each trailhead, in a straight line.</span>
+        <a href="{{ url_for('trails', q=query) if query else url_for('trails') }}">Show the usual order</a>
+      </div>
+    {% endif %}
+
     {% if trails %}
       <ul class="featured-grid all-trails-grid" role="list" data-tf-list>
         {% for trail in trails %}
@@ -77,7 +92,7 @@
                 <img src="{{ photo_url }}" alt="" loading="lazy" decoding="async">
                 <span class="featured-grade" data-level="{{ grade|lower }}"><span class="sr-only">Difficulty </span>{{ grade }}</span>
                 <div class="featured-caption">
-                  <span class="featured-route">Route {{ trail.id }}</span>
+                  <span class="featured-route">Route {{ trail.id }}{% if trail.away_km is not none and trail.away_km is defined %} · <span class="featured-away">{{ trail.away_km }} km from you</span>{% endif %}</span>
                   <h2 dir="auto">{{ trail.name }}</h2>
                 </div>
               </div>
@@ -105,5 +120,6 @@
     <script src="{{ url_for('static', filename='weather-icons.js') }}" defer></script>
     <script src="{{ url_for('static', filename='card-weather.js') }}" defer></script>
     {% if current_user %}<script src="{{ url_for('static', filename='trail-filters.js') }}" defer></script>{% endif %}
+    {% if want_nearby %}<script src="{{ url_for('static', filename='trail-nearby.js') }}" defer></script>{% endif %}
   {% endif %}
 {% endblock %}

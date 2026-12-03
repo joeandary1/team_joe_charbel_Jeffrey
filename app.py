@@ -9,6 +9,7 @@ Run locally:   flask run --debug    ->   http://127.0.0.1:5000
 """
 import math
 import os
+import secrets
 from functools import wraps
 
 from flask import (Flask, render_template, request, redirect, url_for,
@@ -144,12 +145,42 @@ def trail_matches(trail, filters):
     return True
 
 
+def read_location(value):
+    """'lat,lon' from the address bar, or None if missing or impossible."""
+    try:
+        lat, lon = (float(part) for part in value.split(","))
+    except (ValueError, AttributeError):
+        return None
+    if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+        return None
+    return lat, lon
+
+
+def with_distance_from(trails, lat, lon):
+    """Copies of the trails, nearest trailhead first, each with `away_km`."""
+    result = []
+    for trail in trails:
+        segments = [s for s in trail.get("geometry", []) if s]
+        away = None
+        if segments:
+            start = segments[0][0]
+            away = round(api_client.haversine(lat, lon, start["lat"], start["lon"]), 1)
+        result.append({**trail, "away_km": away})
+    return sorted(result, key=lambda t: (t["away_km"] is None, t["away_km"] or 0))
+
+
 @app.route("/trails")
 def trails():
 
     query = request.args.get("q", "").strip()
 
     all_trails = api_client.search_catalog_trails(query)
+
+    # "Trails near me": ?sort=nearby asks the browser for a location, which then
+    # comes back as ?near=lat,lon and sorts the trails by distance.
+    near = read_location(request.args.get("near", ""))
+    if near:
+        all_trails = with_distance_from(all_trails, *near)
 
     # Every search result is rendered; trails outside the filter are hidden so
     # the page's script can show them again instantly when filters change.
@@ -167,7 +198,10 @@ def trails():
         limits=limits,
         matching=matching,
         difficulty_counts={d: sum(1 for t in all_trails if t.get("difficulty") == d) for d in DIFFICULTIES},
-        filtering=bool(filters["difficulty"] or filters["max_km"] or filters["max_hours"])
+        filtering=bool(filters["difficulty"] or filters["max_km"] or filters["max_hours"]),
+        near=near,
+        near_param=request.args.get("near", "") if near else "",
+        want_nearby=request.args.get("sort") == "nearby" and not near
     )
 
 
@@ -181,9 +215,16 @@ def trail_detail(trail_id):
     if not trail:
         abort(404)
 
+    # Members who already earned points on the maximum number of hikes today
+    # are warned before they log another one (it would earn 0 points).
+    daily_limit_reached = "user_id" in session and \
+        paid_hikes_on(session["user_id"], now().date()) >= points_rules.MAX_PAID_HIKES_PER_DAY
+
     return render_template(
         "detail.html",
-        trail=trail
+        trail=trail,
+        daily_limit_reached=daily_limit_reached,
+        daily_limit=points_rules.MAX_PAID_HIKES_PER_DAY
     )
 
 # ===================================================================
@@ -783,7 +824,7 @@ def checkin_finish(hike_id):
     db.session.commit()
 
     if earned == 0:
-        flash("Hike verified! No points: you already earned points on 2 hikes today.")
+        flash("Hike verified, but no points: " + f"you can earn points on up to {points_rules.MAX_PAID_HIKES_PER_DAY} hikes a day, and you have reached today's limit. Hikes you log tomorrow will earn points again.", "warning")
     elif is_repeat:
         flash(f"Hike verified: +{earned} points (repeat trail, 25%).")
     else:
@@ -826,7 +867,7 @@ def hike_manual(trail_id):
     db.session.commit()
 
     if earned == 0:
-        flash("Hike logged. No points: you already earned points on 2 hikes today.")
+        flash("Hike logged, but no points: " + f"you can earn points on up to {points_rules.MAX_PAID_HIKES_PER_DAY} hikes a day, and you have reached today's limit. Hikes you log tomorrow will earn points again.", "warning")
     elif is_repeat:
         flash(f"Hike logged: +{earned} points (repeat trail, 25% of the self-reported points).")
     else:
@@ -866,6 +907,111 @@ def hike_delete(hike_id):
 
 
 
+
+
+# ==========================================================
+# REWARDS -- spend points on badges, vouchers and gear
+# ==========================================================
+# All the redeeming rules live here, so they are easy to change later.
+REWARD_RULES = {
+    "min_finished_hikes": 1,        # must have finished at least this many hikes
+    "verified_only": False,         # True: only GPS-verified hikes count above
+    "once_per_member": {"badge"},   # categories a member can redeem only once
+}
+UNLIMITED_STOCK = 9999              # stock at or above this shows as "Unlimited"
+REWARD_GROUPS = [                   # page order and wording for each category
+    ("badge", "Badges", "Collect badges as you explore Lebanon's trails."),
+    ("voucher", "Food vouchers", "Treat yourself at a partner restaurant near a trail."),
+    ("gear", "Trail gear", "Useful kit for your next hike."),
+]
+
+
+def finished_hike_count(user_id):
+    statuses = [HikeLog.VERIFIED] if REWARD_RULES["verified_only"] \
+        else [HikeLog.VERIFIED, HikeLog.SELF_REPORTED]
+    return HikeLog.query.filter(HikeLog.user_id == user_id,
+                                HikeLog.status.in_(statuses)).count()
+
+
+def redeem_problem(user, reward, finished, already_have):
+    """Why this member cannot redeem this reward right now (None if they can)."""
+    needed = REWARD_RULES["min_finished_hikes"]
+    if finished < needed:
+        kind = "GPS-verified " if REWARD_RULES["verified_only"] else ""
+        return f"Finish {needed} {kind}hike{'s' if needed > 1 else ''} to unlock rewards."
+    if reward.category in REWARD_RULES["once_per_member"] and already_have:
+        return "You already have this badge."
+    if reward.stock <= 0:
+        return "Out of stock."
+    if user.points < reward.cost:
+        return f"You need {reward.cost - user.points:,} more points."
+    return None
+
+
+def new_redemption_code():
+    """Short unique pick-up code such as LT-7KQ2-M9XD."""
+    alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"   # no 0/O or 1/I look-alikes
+    while True:
+        code = "LT-" + "".join(secrets.choice(alphabet) for _ in range(4)) + \
+               "-" + "".join(secrets.choice(alphabet) for _ in range(4))
+        if not Redemption.query.filter_by(code=code).first():
+            return code
+
+
+@app.route("/rewards")
+@login_required
+def rewards():
+    user = db.session.get(User, session["user_id"])
+    finished = finished_hike_count(user.id)
+    mine = Redemption.query.filter_by(user_id=user.id) \
+        .order_by(Redemption.created_at.desc()).all()
+    owned = {r.reward_id for r in mine}
+    catalog = Reward.query.order_by(Reward.cost).all()
+    groups = []
+    for category, title, blurb in REWARD_GROUPS:
+        items = [{
+            "reward": r,
+            "problem": redeem_problem(user, r, finished, r.id in owned),
+            "owned": r.id in owned,
+            "unlimited": r.stock >= UNLIMITED_STOCK,
+        } for r in catalog if r.category == category]
+        if items:
+            groups.append({"category": category, "title": title, "blurb": blurb, "items": items})
+    next_goal = next((r for r in catalog if r.cost > user.points and r.stock > 0), None)
+    return render_template("rewards.html", user=user, groups=groups, redemptions=mine,
+                           finished=finished, rules=REWARD_RULES, next_goal=next_goal,
+                           highlight=request.args.get("new", ""))
+
+
+@app.route("/rewards/<int:reward_id>/redeem", methods=["POST"])
+@login_required
+def reward_redeem(reward_id):
+    reward = db.session.get(Reward, reward_id)
+    if reward is None:
+        abort(404)
+    user = db.session.get(User, session["user_id"])
+    already = Redemption.query.filter_by(user_id=user.id, reward_id=reward.id).first() is not None
+    problem = redeem_problem(user, reward, finished_hike_count(user.id), already)
+    if problem:
+        flash(problem)
+        return redirect(url_for("rewards"))
+
+    # Points, stock and the redemption are saved together, or not at all.
+    code = new_redemption_code()
+    user.points -= reward.cost
+    if reward.stock < UNLIMITED_STOCK:
+        reward.stock -= 1
+    db.session.add(Redemption(user_id=user.id, reward_id=reward.id,
+                              points_spent=reward.cost, code=code))
+    try:
+        db.session.commit()
+    except Exception as error:
+        db.session.rollback()
+        print("Redemption error:", error)
+        flash("Something went wrong. Your points were not spent. Please try again.")
+        return redirect(url_for("rewards"))
+    flash(f"You redeemed {reward.name}! Your code is {code}.")
+    return redirect(url_for("rewards", new=code) + "#my-rewards")
 
 
 # ==========================================================

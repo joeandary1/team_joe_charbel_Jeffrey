@@ -1,4 +1,7 @@
-/* The homepage carousel keeps the heading, search and controls stationary. */
+/* The homepage carousel keeps the heading, search and controls stationary.
+   Each photo's progress bar fills up while it is shown (story style); when the
+   bar is full the next photo slides in. The bar's CSS animation is the timer,
+   so pausing freezes the bar and the slideshow at exactly the same moment. */
 (() => {
   const hero = document.querySelector("[data-carousel]");
   if (!hero) return;
@@ -18,17 +21,29 @@
   let current = 0;
   let requested = 0;
   let requestId = 0;
-  let timer = 0;
+  let barDone = false;          // the current photo's bar has filled up
   let animations = [];
   let playing = !reducedMotion.matches;
   let inView = true;
   let touch = null;
 
+  // Run or freeze the current bar. If it filled up while the slideshow was
+  // waiting (hidden tab, off screen, photo still loading), move on now.
   function schedule() {
-    window.clearTimeout(timer);
-    if (playing && inView && !document.hidden) {
-      timer = window.setTimeout(() => step(1, false), interval);
-    }
+    const running = playing && inView && !document.hidden;
+    hero.classList.toggle("is-running", running);
+    if (running && barDone) step(1, false);
+  }
+
+  // Bars before the current photo are full; the current one starts filling again.
+  function markProgress() {
+    barDone = false;
+    picks.forEach((button, position) => {
+      button.classList.toggle("is-done", position < current);
+      button.classList.remove("is-current");
+    });
+    void picks[current].offsetWidth;          // restart the fill animation
+    picks[current].classList.add("is-current");
   }
 
   function setPlaying(value) {
@@ -37,6 +52,11 @@
     toggle.setAttribute("aria-label", label);
     toggle.title = label;
     toggle.classList.toggle("is-paused", !playing);
+    // After choosing a photo by hand its bar shows full; pressing play starts it again.
+    if (playing && hero.classList.contains("is-held")) {
+      hero.classList.remove("is-held");
+      markProgress();
+    }
     schedule();
   }
 
@@ -71,6 +91,8 @@
       if (position === index) button.setAttribute("aria-current", "true");
       else button.removeAttribute("aria-current");
     });
+    hero.classList.toggle("is-held", manual || !playing);
+    markProgress();
 
     if (reducedMotion.matches || typeof incoming.animate !== "function") {
       outgoing.hidden = true;
@@ -89,9 +111,9 @@
 
   async function goTo(index, direction, manual) {
     if (manual) setPlaying(false);
-    window.clearTimeout(timer);
     requested = index;
     const id = ++requestId;
+    if (!manual) barDone = false;             // this change is on its way
     if (index === current) { schedule(); return; }
 
     const image = slides[index].querySelector("img");
@@ -102,6 +124,7 @@
       if (id !== requestId) return;
       picks[index].disabled = true;
       requested = current;
+      barDone = !manual;                      // try the next photo instead
       if (manual) status.textContent = "This photo could not load. Choose another photo.";
       if (nextAvailable(current, 1) === current) setPlaying(false);
       else schedule();
@@ -109,7 +132,7 @@
     }
     if (id !== requestId) return;
     // A pause, hidden tab, or off-screen carousel can interrupt an automatic download.
-    if (!manual && (!playing || document.hidden || !inView)) { requested = current; schedule(); return; }
+    if (!manual && (!playing || document.hidden || !inView)) { requested = current; barDone = true; schedule(); return; }
     show(index, direction, manual);
   }
 
@@ -120,8 +143,14 @@
   }
 
   toggle.addEventListener("click", () => setPlaying(!playing));
-  controls.querySelector("[data-prev]").addEventListener("click", () => step(-1, true));
-  controls.querySelector("[data-next]").addEventListener("click", () => step(1, true));
+  controls.querySelector("[data-prev]")?.addEventListener("click", () => step(-1, true));
+  controls.querySelector("[data-next]")?.addEventListener("click", () => step(1, true));
+  // When the current bar has filled up, show the next photo.
+  picks.forEach(button => button.addEventListener("animationend", () => {
+    if (!button.classList.contains("is-current")) return;
+    barDone = true;
+    schedule();
+  }));
   picks.forEach((button, index) => {
     button.addEventListener("click", () => goTo(index, index < current ? -1 : 1, true));
   });
@@ -178,10 +207,13 @@
     }).observe(hero);
   }
   reducedMotion.addEventListener("change", () => {
-    if (reducedMotion.matches) { settle(); setPlaying(false); }
+    if (reducedMotion.matches) { settle(); hero.classList.add("is-held"); setPlaying(false); }
   });
   document.addEventListener("visibilitychange", schedule);
   controls.hidden = false;
   slides[1].querySelector("img").loading = "eager";
+  hero.style.setProperty("--slide-duration", interval + "ms");
+  hero.classList.toggle("is-held", !playing);    // reduced motion: no moving bar
+  markProgress();
   setPlaying(playing);
 })();
