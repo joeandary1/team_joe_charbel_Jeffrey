@@ -354,7 +354,9 @@ def saved_delete(saved_id):
 
 @app.route("/api/weather/<trail_id>")
 def trail_weather(trail_id):
-
+    # Avoid external API requests for HEAD requests
+    if request.method == "HEAD":
+        return "", 200
 
     # 1. Validate trail ID
     if not trail_id.isdigit():
